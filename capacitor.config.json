@@ -1,0 +1,14 @@
+{
+  "appId": "com.cockroachlibrary.payment",
+  "appName": "Cockroach Library Payment",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0F1115"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#10B981"
+    }
+  }
+}

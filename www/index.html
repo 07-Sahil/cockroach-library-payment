@@ -1,0 +1,2179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F1115" />
+  <title>Cockroach Library Payment</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-outer: #090B0E;
+      --bg-app: #0F1115;
+      --bg-card: #161A22;
+      --bg-card-active: #1C212B;
+      --bg-input: #13171F;
+      --border: #232936;
+      --border-input: #283040;
+      --text-main: #F3F4F6;
+      --text-muted: #9CA3AF;
+      --text-dim: #6B7280;
+      --emerald: #10B981;
+      --emerald-light: #34D399;
+      --emerald-bg: rgba(16, 185, 129, 0.14);
+      --emerald-border: rgba(16, 185, 129, 0.30);
+      --amber: #F59E0B;
+      --amber-light: #FBBF24;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --amber-border: rgba(245, 158, 11, 0.30);
+      --rose: #EF4444;
+      --rose-light: #FB7185;
+      --rose-bg: rgba(239, 68, 68, 0.14);
+      --rose-border: rgba(239, 68, 68, 0.30);
+      --sky-light: #38BDF8;
+      --sky-bg: rgba(56, 189, 248, 0.14);
+      --sky-border: rgba(56, 189, 248, 0.30);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
+      background: var(--bg-outer);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+    }
+
+    .hidden { display: none !important; }
+
+    .app-shell {
+      background: var(--bg-app);
+      min-height: 100vh;
+      max-width: 480px;
+      margin: 0 auto;
+      position: relative;
+      padding-bottom: 96px;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Header */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 17, 21, 0.95);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: calc(18px + env(safe-area-inset-top, 0px)) 20px 14px;
+      border-bottom: 1px solid #1D222D;
+    }
+
+    .top-header h1 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+    }
+
+    .detail-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 14px;
+    }
+
+    .detail-header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .detail-header h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: #FFFFFF;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .icon-circle-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid #252B38;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #E5E7EB;
+      flex-shrink: 0;
+      transition: transform 0.12s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .icon-circle-btn:active { transform: scale(0.94); }
+    .icon-circle-btn.danger:hover { color: var(--rose-light); border-color: var(--rose-border); }
+
+    /* Main container */
+    .main-pad {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Stat pills */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .filter-pill {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 10px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 500;
+      color: #E5E7EB;
+      transition: background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .filter-pill.selected {
+      background: #1D2430;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.7);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .dot-emerald { background: var(--emerald-light); }
+    .dot-amber { background: var(--amber-light); }
+    .dot-rose { background: var(--rose); }
+
+    .count-emerald { font-weight: 700; color: var(--emerald-light); }
+    .count-amber { font-weight: 700; color: var(--amber-light); }
+    .count-rose { font-weight: 700; color: var(--rose-light); }
+
+    /* Search */
+    .search-wrap {
+      position: relative;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .input-dark {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-input);
+      color: var(--text-main);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input-dark:focus {
+      outline: none;
+      border-color: var(--emerald);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
+    }
+
+    .search-input {
+      padding-left: 40px;
+      padding-right: 38px;
+    }
+
+    .clear-search-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      padding: 4px;
+      color: var(--text-muted);
+    }
+
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.8);
+      cursor: pointer;
+    }
+
+    /* Filter indicator */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 0 4px;
+    }
+
+    .link-emerald {
+      color: var(--emerald-light);
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    /* Member list */
+    .members-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+
+    .member-row {
+      width: 100%;
+      text-align: left;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .member-row:active {
+      transform: scale(0.985);
+      background: var(--bg-card-active);
+    }
+
+    .member-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .avatar-emerald { background: var(--emerald-bg); color: var(--emerald-light); }
+    .avatar-amber { background: var(--amber-bg); color: var(--amber-light); }
+    .avatar-rose { background: var(--rose-bg); color: var(--rose-light); }
+    .avatar-gray { background: rgba(107, 114, 128, 0.22); color: #D1D5DB; }
+
+    .member-text {
+      min-width: 0;
+    }
+
+    .member-name {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: #FFFFFF;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .member-sub {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .badge-emerald { background: var(--emerald-bg); color: var(--emerald-light); border: 1px solid var(--emerald-border); }
+    .badge-amber { background: var(--amber-bg); color: var(--amber-light); border: 1px solid var(--amber-border); }
+    .badge-rose { background: var(--rose-bg); color: var(--rose-light); border: 1px solid var(--rose-border); }
+    .badge-sky { background: var(--sky-bg); color: var(--sky-light); border: 1px solid var(--sky-border); }
+    .badge-gray { background: rgba(107, 114, 128, 0.18); color: #9CA3AF; border: 1px solid rgba(107, 114, 128, 0.28); }
+
+    /* Empty state */
+    .empty-card {
+      padding: 36px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .empty-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: var(--emerald-bg);
+      color: var(--emerald-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 4px;
+    }
+
+    .empty-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: #E5E7EB;
+    }
+
+    .empty-sub {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-dim);
+      max-width: 260px;
+      line-height: 1.5;
+    }
+
+    /* FAB */
+    .fab {
+      position: fixed;
+      bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+      right: max(20px, calc(50% - 220px));
+      z-index: 30;
+      width: 56px;
+      height: 56px;
+      border-radius: 999px;
+      background: var(--emerald);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px rgba(16, 185, 129, 0.38);
+      transition: transform 0.14s ease, background 0.15s ease;
+    }
+
+    .fab:active { transform: scale(0.93); }
+
+    /* Detail Hero */
+    .hero-card {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .countdown-big {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+      line-height: 1.15;
+    }
+
+    .valid-sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #232936;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 13px;
+      background: var(--emerald);
+      color: #052014;
+      font-weight: 700;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.22);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .btn-primary:active { transform: scale(0.985); }
+
+    /* Payment History */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 4px;
+    }
+
+    .section-head h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    .section-count {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .history-card {
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .history-meta {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .history-tag-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mini-tag {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .history-range {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    .history-range .arrow {
+      color: var(--emerald-light);
+      margin: 0 2px;
+    }
+
+    .history-paid {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .del-icon-btn {
+      color: var(--text-dim);
+      padding: 4px;
+      margin: -4px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .del-icon-btn:hover { color: var(--rose-light); }
+
+    .receipt-thumb-btn {
+      position: relative;
+      width: 64px;
+      height: 64px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #2B3342;
+      background: #FFFFFF;
+      flex-shrink: 0;
+      padding: 0;
+    }
+
+    .receipt-thumb-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .zoom-badge {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.72);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .no-photo-box {
+      width: 64px;
+      height: 64px;
+      border-radius: 12px;
+      border: 1px dashed #2A3140;
+      background: #12161E;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-dim);
+      font-size: 9px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    /* Modals & Bottom Sheets */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(5, 7, 10, 0.75);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .backdrop-center {
+      align-items: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border-top: 1px solid #2A3140;
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      padding: 16px 20px calc(28px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(32px); opacity: 0.4; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(156, 163, 175, 0.45);
+      margin: -4px auto 0;
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sheet-head h3 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: #FFFFFF;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      background: #222834;
+      color: #D1D5DB;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Upload box */
+    .upload-zone {
+      border: 1px dashed #343D4F;
+      background: #12161E;
+      border-radius: 16px;
+      padding: 14px;
+      cursor: pointer;
+    }
+
+    .upload-empty {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 6px 0;
+    }
+
+    .upload-icon-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--emerald-bg);
+      color: var(--emerald-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .upload-preview {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .upload-preview-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .upload-preview-img {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid #2A3140;
+      background: #FFFFFF;
+      flex-shrink: 0;
+    }
+
+    .replace-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: #222834;
+      font-size: 12px;
+      font-weight: 500;
+      color: #E5E7EB;
+      flex-shrink: 0;
+    }
+
+    /* Info banner */
+    .stack-banner {
+      border-radius: 12px;
+      background: var(--emerald-bg);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 10px 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12px;
+      color: #6EE7B7;
+      line-height: 1.45;
+    }
+
+    /* Duration chips */
+    .chips-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .duration-chip {
+      padding: 8px 4px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid #2A3140;
+      background: var(--bg-input);
+      color: #D1D5DB;
+      text-align: center;
+    }
+
+    .duration-chip.active {
+      border-color: var(--emerald);
+      background: var(--emerald);
+      color: #052014;
+    }
+
+    .error-text {
+      margin: 0;
+      font-size: 12px;
+      color: var(--rose-light);
+      font-weight: 500;
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      background: rgba(0, 0, 0, 0.93);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .lightbox-top {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .lightbox-box {
+      width: 100%;
+      max-width: 440px;
+      max-height: 78vh;
+      overflow: auto;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #12161E;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lightbox-box img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 10px;
+      display: block;
+    }
+
+    /* Confirm dialog */
+    .confirm-box {
+      width: 100%;
+      max-width: 340px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .confirm-box h3 { margin: 0; font-size: 16px; font-weight: 700; color: #FFFFFF; }
+    .confirm-box p { margin: 0; font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+
+    .btn-secondary {
+      padding: 11px;
+      border-radius: 12px;
+      background: #222834;
+      color: #E5E7EB;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .btn-danger {
+      padding: 11px;
+      border-radius: 12px;
+      background: var(--rose);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: #1F2532;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #6EE7B7;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- HOME VIEW -->
+    <div id="homeView">
+      <header class="top-header">
+        <h1>Cockroach Library Payment</h1>
+      </header>
+
+      <main class="main-pad">
+        <div id="statPills" class="stat-grid">
+          <button type="button" data-filter="active" class="filter-pill">
+            <span class="dot dot-emerald"></span>
+            <span>Active</span>
+            <span id="countActive" class="count-emerald">0</span>
+          </button>
+          <button type="button" data-filter="expiring" class="filter-pill">
+            <span class="dot dot-amber"></span>
+            <span>Expiring</span>
+            <span id="countExpiring" class="count-amber">0</span>
+          </button>
+          <button type="button" data-filter="expired" class="filter-pill">
+            <span class="dot dot-rose"></span>
+            <span>Expired</span>
+            <span id="countExpired" class="count-rose">0</span>
+          </button>
+        </div>
+
+        <div class="search-wrap">
+          <svg class="search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="M21 21l-4.35-4.35" stroke-linecap="round"></path>
+          </svg>
+          <input id="searchInput" type="text" placeholder="Search members..." autocomplete="off" class="input-dark search-input" />
+          <button id="clearSearchBtn" type="button" aria-label="Clear search" class="clear-search-btn hidden">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div id="activeFilterBar" class="filter-bar hidden">
+          <span id="activeFilterLabel">Showing filtered members</span>
+          <button id="resetFilterBtn" type="button" class="link-emerald">Show all</button>
+        </div>
+
+        <div id="membersList" class="members-list"></div>
+      </main>
+
+      <button id="openAddMemberBtn" type="button" aria-label="Add new member" class="fab">
+        <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path d="M12 5v14M5 12h14" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </button>
+    </div>
+
+    <!-- MEMBER DETAIL VIEW -->
+    <div id="detailView" class="hidden">
+      <header class="top-header detail-header">
+        <div class="detail-header-left">
+          <button id="backToHomeBtn" type="button" aria-label="Back to members" class="icon-circle-btn">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </button>
+          <h2 id="detailMemberName">Member</h2>
+        </div>
+        <button id="deleteMemberBtn" type="button" aria-label="Delete member" class="icon-circle-btn danger">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M3 6h18M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2m2 0v14a2 2 0 01-2 2H8a2 2 0 01-2-2V6h12z" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </button>
+      </header>
+
+      <main class="main-pad">
+        <section class="card hero-card">
+          <div class="hero-top">
+            <span id="detailStatusPill" class="status-pill"></span>
+            <span id="detailQueuedBadge" class="badge badge-sky hidden"></span>
+          </div>
+          <div>
+            <div id="detailCountdown" class="countdown-big">No Active Plan</div>
+            <p id="detailValidUntil" class="valid-sub">Tap "+ Add Payment" to record their first renewal</p>
+          </div>
+          <div class="progress-track">
+            <div id="detailProgressBar" class="progress-fill" style="width: 0%; background: #4B5563;"></div>
+          </div>
+        </section>
+
+        <button id="openAddPaymentBtn" type="button" class="btn-primary">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+            <path d="M12 5v14M5 12h14" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+          <span>Add Payment</span>
+        </button>
+
+        <section style="display:flex; flex-direction:column; gap:12px;">
+          <div class="section-head">
+            <h3>Payment History</h3>
+            <span id="historyCount" class="section-count">0 records</span>
+          </div>
+          <div id="paymentHistoryList" class="history-list"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ADD MEMBER MODAL -->
+    <div id="addMemberModal" class="backdrop hidden">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <h3>New Member</h3>
+          <button id="closeAddMemberBtn" type="button" aria-label="Close" class="close-btn">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </button>
+        </div>
+        <form id="addMemberForm" class="form-stack">
+          <div>
+            <label for="newMemberNameInput" class="field-label">Member Full Name</label>
+            <input id="newMemberNameInput" type="text" required maxlength="60" placeholder="Enter member name" class="input-dark" />
+          </div>
+          <button type="submit" class="btn-primary">Create Account</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ADD PAYMENT MODAL -->
+    <div id="addPaymentModal" class="backdrop hidden">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <h3 id="paymentSheetTitle">Add Payment</h3>
+          <button id="closeAddPaymentBtn" type="button" aria-label="Close" class="close-btn">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </button>
+        </div>
+
+        <form id="addPaymentForm" class="form-stack">
+          <div>
+            <input id="screenshotFileInput" type="file" accept="image/*" class="hidden" />
+            <div id="uploadDropZone" class="upload-zone">
+              <div id="uploadEmptyState" class="upload-empty">
+                <div class="upload-icon-box">
+                  <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round"></path>
+                  </svg>
+                </div>
+                <div>
+                  <div style="font-size:14px; font-weight:600; color:#E5E7EB;">Add Payment Screenshot</div>
+                  <div style="font-size:12px; color:#6B7280; margin-top:2px;">Tap to choose receipt from gallery</div>
+                </div>
+              </div>
+
+              <div id="uploadPreviewState" class="upload-preview hidden">
+                <div class="upload-preview-left">
+                  <img id="uploadPreviewImg" src="" alt="Receipt preview" class="upload-preview-img" />
+                  <div style="min-width:0;">
+                    <div id="uploadFileName" style="font-size:13px; font-weight:600; color:#FFFFFF; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">receipt.jpg</div>
+                    <div style="font-size:11px; color:#34D399; margin-top:3px;" id="uploadFileSizeText">Saved locally</div>
+                  </div>
+                </div>
+                <button id="replaceScreenshotBtn" type="button" class="replace-btn">Replace</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="stackingBanner" class="stack-banner hidden">
+            <svg width="16" height="16" style="flex-shrink:0; margin-top:1px; color:#34D399;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M12 16v-4M12 8h.01" stroke-linecap="round"></path>
+            </svg>
+            <span id="stackingBannerText">Active plan detected — stacking automatically after current expiry.</span>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label for="paidOnInput" class="field-label">Paid On</label>
+              <input id="paidOnInput" type="date" required class="input-dark" />
+            </div>
+            <div>
+              <label for="startsFromInput" class="field-label">Starts From</label>
+              <input id="startsFromInput" type="date" required class="input-dark" />
+            </div>
+          </div>
+
+          <div>
+            <span class="field-label">Duration</span>
+            <div id="durationChips" class="chips-grid">
+              <button type="button" data-duration="15d" class="duration-chip">+15 Days</button>
+              <button type="button" data-duration="1m" class="duration-chip active">+1 Month</button>
+              <button type="button" data-duration="3m" class="duration-chip">+3 Months</button>
+              <button type="button" data-duration="custom" class="duration-chip">Custom</button>
+            </div>
+          </div>
+
+          <div>
+            <label for="validUntilInput" class="field-label">Valid Until</label>
+            <input id="validUntilInput" type="date" required class="input-dark" style="font-weight:600;" />
+          </div>
+
+          <p id="paymentFormError" class="error-text hidden"></p>
+
+          <button type="submit" class="btn-primary">Save Payment</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- LIGHTBOX MODAL -->
+    <div id="lightboxModal" class="lightbox hidden">
+      <div class="lightbox-top">
+        <div style="min-width:0;">
+          <div id="lightboxTitle" style="font-size:14px; font-weight:700; color:#FFFFFF; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Receipt</div>
+          <div id="lightboxSubtitle" style="font-size:12px; color:#9CA3AF; margin-top:2px;"></div>
+        </div>
+        <button id="closeLightboxBtn" type="button" aria-label="Close preview" class="close-btn" style="background:rgba(255,255,255,0.12); color:#FFFFFF;">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="lightbox-box">
+        <img id="lightboxImage" src="" alt="Full payment screenshot" />
+      </div>
+    </div>
+
+    <!-- CONFIRM MODAL -->
+    <div id="confirmModal" class="backdrop backdrop-center hidden">
+      <div class="card confirm-box">
+        <h3 id="confirmTitle">Confirm Delete</h3>
+        <p id="confirmMessage">Are you sure?</p>
+        <div class="grid-2">
+          <button id="confirmCancelBtn" type="button" class="btn-secondary">Cancel</button>
+          <button id="confirmOkBtn" type="button" class="btn-danger">Delete</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="toast hidden">Saved</div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ---------- DATE HELPERS ----------
+      function toYMD(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function parseYMD(ymd) {
+        const [y, m, d] = ymd.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function todayYMD() { return toYMD(new Date()); }
+
+      function addDaysYMD(ymd, days) {
+        const dt = parseYMD(ymd);
+        dt.setDate(dt.getDate() + days);
+        return toYMD(dt);
+      }
+
+      function addMonthsYMD(ymd, months) {
+        const dt = parseYMD(ymd);
+        const origDay = dt.getDate();
+        dt.setDate(1);
+        dt.setMonth(dt.getMonth() + months);
+        const lastDay = new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate();
+        dt.setDate(Math.min(origDay, lastDay));
+        return toYMD(dt);
+      }
+
+      function diffDays(fromYMD, toYMDVal) {
+        return Math.round((parseYMD(toYMDVal) - parseYMD(fromYMD)) / 86400000);
+      }
+
+      function formatShortDate(ymd, includeYear = false) {
+        if (!ymd) return '';
+        const dt = parseYMD(ymd);
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        return includeYear
+          ? `${dt.getDate()} ${months[dt.getMonth()]} ${dt.getFullYear()}`
+          : `${dt.getDate()} ${months[dt.getMonth()]}`;
+      }
+
+      function getInitials(name) {
+        const parts = name.trim().split(/\s+/).filter(Boolean);
+        if (!parts.length) return '?';
+        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // ---------- NATIVE ANDROID STORAGE (Capacitor Filesystem) + BROWSER FALLBACK ----------
+      const isNativeAndroid = Boolean(
+        window.Capacitor &&
+        typeof window.Capacitor.isNativePlatform === 'function' &&
+        window.Capacitor.isNativePlatform()
+      );
+
+      const NativeFS = isNativeAndroid && window.Capacitor.Plugins ? window.Capacitor.Plugins.Filesystem : null;
+      const NativeNotif = isNativeAndroid && window.Capacitor.Plugins ? window.Capacitor.Plugins.LocalNotifications : null;
+
+      let activeNativeDir = 'DOCUMENTS';
+      const NATIVE_ROOT = 'CockroachLibraryPayment';
+      const NATIVE_DATA_FILE = `${NATIVE_ROOT}/members.json`;
+
+      const DB_NAME = 'CockroachLibraryPaymentDB';
+      const STORE_NAME = 'app_state';
+      const LS_KEY = 'cockroach_library_payment_v2';
+      let dbInstance = null;
+
+      async function initNativePermissionsAndDir() {
+        if (!NativeFS) return;
+        try {
+          if (typeof NativeFS.requestPermissions === 'function') {
+            await NativeFS.requestPermissions();
+          }
+        } catch (err) {
+          // Continue with app-accessible storage
+        }
+
+        // Try Documents/CockroachLibraryPayment first; fall back to DATA if scoped storage restricts it
+        try {
+          await NativeFS.mkdir({ path: `${NATIVE_ROOT}/receipts`, directory: 'DOCUMENTS', recursive: true });
+          activeNativeDir = 'DOCUMENTS';
+        } catch (err) {
+          activeNativeDir = 'DATA';
+          try {
+            await NativeFS.mkdir({ path: `${NATIVE_ROOT}/receipts`, directory: 'DATA', recursive: true });
+          } catch (e2) {
+            // Directory may already exist
+          }
+        }
+      }
+
+      async function requestNativeNotificationPermission() {
+        if (!NativeNotif) return;
+        try {
+          const status = await NativeNotif.checkPermissions();
+          if (status.display !== 'granted') {
+            await NativeNotif.requestPermissions();
+          }
+        } catch (err) {
+          // Ignore if user declines
+        }
+      }
+
+      async function saveReceiptImageNative(paymentId, dataUrl) {
+        if (!NativeFS || !dataUrl) return null;
+        try {
+          const base64Data = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+          const relPath = `${NATIVE_ROOT}/receipts/${paymentId}.jpg`;
+          await NativeFS.writeFile({
+            path: relPath,
+            data: base64Data,
+            directory: activeNativeDir,
+            recursive: true
+          });
+          return relPath;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      async function loadReceiptImageNative(relPath) {
+        if (!NativeFS || !relPath) return '';
+        try {
+          const res = await NativeFS.readFile({
+            path: relPath,
+            directory: activeNativeDir
+          });
+          return `data:image/jpeg;base64,${res.data}`;
+        } catch (err) {
+          return '';
+        }
+      }
+
+      async function deleteReceiptImageNative(relPath) {
+        if (!NativeFS || !relPath) return;
+        try {
+          await NativeFS.deleteFile({ path: relPath, directory: activeNativeDir });
+        } catch (err) {
+          // Ignore missing file
+        }
+      }
+
+      function openIndexedDB() {
+        return new Promise((resolve) => {
+          try {
+            if (!window.indexedDB) { resolve(null); return; }
+            const req = indexedDB.open(DB_NAME, 1);
+            req.onupgradeneeded = (e) => {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+            };
+            req.onsuccess = (e) => { dbInstance = e.target.result; resolve(dbInstance); };
+            req.onerror = () => resolve(null);
+          } catch (err) {
+            resolve(null);
+          }
+        });
+      }
+
+      async function saveMembers(members) {
+        if (NativeFS) {
+          try {
+            // Strip inline base64 data before writing members.json when receiptPath exists
+            const diskPayload = members.map((m) => ({
+              id: m.id,
+              name: m.name,
+              payments: (m.payments || []).map((p) => ({
+                id: p.id,
+                paidOn: p.paidOn,
+                startDate: p.startDate,
+                endDate: p.endDate,
+                fileName: p.fileName || '',
+                sizeKB: p.sizeKB || 0,
+                receiptPath: p.receiptPath || '',
+                screenshot: p.receiptPath ? '' : (p.screenshot || '')
+              }))
+            }));
+            await NativeFS.writeFile({
+              path: NATIVE_DATA_FILE,
+              data: JSON.stringify(diskPayload, null, 2),
+              directory: activeNativeDir,
+              encoding: 'utf8',
+              recursive: true
+            });
+            scheduleExpiryNotifications(members);
+            return true;
+          } catch (err) {
+            // Fall through to browser storage
+          }
+        }
+
+        if (dbInstance) {
+          return new Promise((resolve) => {
+            try {
+              const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
+              tx.objectStore(STORE_NAME).put(members, 'members');
+              tx.oncomplete = () => resolve(true);
+              tx.onerror = () => resolve(false);
+            } catch (err) {
+              resolve(false);
+            }
+          });
+        }
+
+        try {
+          localStorage.setItem(LS_KEY, JSON.stringify(members));
+        } catch (err) {
+          // Ignore storage quota errors in fallback mode
+        }
+        return true;
+      }
+
+      async function loadMembers() {
+        if (NativeFS) {
+          try {
+            const res = await NativeFS.readFile({
+              path: NATIVE_DATA_FILE,
+              directory: activeNativeDir,
+              encoding: 'utf8'
+            });
+            const parsed = JSON.parse(res.data || '[]');
+            if (Array.isArray(parsed)) {
+              for (const m of parsed) {
+                for (const p of (m.payments || [])) {
+                  if (p.receiptPath && !p.screenshot) {
+                    p.screenshot = await loadReceiptImageNative(p.receiptPath);
+                  }
+                }
+              }
+              return parsed;
+            }
+          } catch (err) {
+            return [];
+          }
+        }
+
+        if (dbInstance) {
+          return new Promise((resolve) => {
+            try {
+              const tx = dbInstance.transaction(STORE_NAME, 'readonly');
+              const req = tx.objectStore(STORE_NAME).get('members');
+              req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+              req.onerror = () => resolve([]);
+            } catch (err) {
+              resolve([]);
+            }
+          });
+        }
+
+        try {
+          const raw = localStorage.getItem(LS_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (err) {
+          return [];
+        }
+      }
+
+      // ---------- NATIVE EXPIRY NOTIFICATIONS ----------
+      async function scheduleExpiryNotifications(members) {
+        if (!NativeNotif) return;
+        try {
+          const pending = await NativeNotif.getPending();
+          if (pending && pending.notifications && pending.notifications.length > 0) {
+            await NativeNotif.cancel({ notifications: pending.notifications });
+          }
+
+          const toSchedule = [];
+          let notifId = 1001;
+          const nowMs = Date.now();
+
+          for (const member of members) {
+            const info = computeMemberStatus(member);
+            if (!info.latestEnd) continue;
+
+            // 2 days before expiry at 9:00 AM
+            const twoDaysBefore = parseYMD(addDaysYMD(info.latestEnd, -2));
+            twoDaysBefore.setHours(9, 0, 0, 0);
+            if (twoDaysBefore.getTime() > nowMs + 5000) {
+              toSchedule.push({
+                id: notifId++,
+                title: `Expiring Soon: ${member.name}`,
+                body: `Membership ends on ${formatShortDate(info.latestEnd, true)} (2 days left).`,
+                schedule: { at: twoDaysBefore }
+              });
+            }
+
+            // Expiry day at 9:00 AM
+            const expiryMorning = parseYMD(info.latestEnd);
+            expiryMorning.setHours(9, 0, 0, 0);
+            if (expiryMorning.getTime() > nowMs + 5000) {
+              toSchedule.push({
+                id: notifId++,
+                title: `Plan Ends Today: ${member.name}`,
+                body: `Library membership expires today (${formatShortDate(info.latestEnd, true)}).`,
+                schedule: { at: expiryMorning }
+              });
+            }
+          }
+
+          if (toSchedule.length > 0) {
+            await NativeNotif.schedule({ notifications: toSchedule.slice(0, 60) });
+          }
+        } catch (err) {
+          // Ignore if notification permission not granted
+        }
+      }
+
+      // ---------- APP STATE ----------
+      let state = {
+        members: [],
+        filter: 'all',
+        searchQuery: '',
+        selectedMemberId: null
+      };
+
+      let paymentDraft = {
+        screenshot: '',
+        fileName: '',
+        sizeKB: 0,
+        durationMode: '1m',
+        manualStartOverride: false
+      };
+
+      let pendingConfirmAction = null;
+      let toastTimer = null;
+
+      // ---------- SUBSCRIPTION STATUS ENGINE ----------
+      function computeMemberStatus(member) {
+        const today = todayYMD();
+        const payments = member.payments || [];
+        if (payments.length === 0) {
+          return {
+            status: 'none',
+            daysLeft: null,
+            latestEnd: null,
+            earliestActiveStart: null,
+            queuedCount: 0,
+            progressPct: 0,
+            sortRank: 4,
+            sortKey: 99999
+          };
+        }
+
+        let latestEnd = payments[0].endDate;
+        let queuedCount = 0;
+        let earliestActiveStart = null;
+
+        for (const p of payments) {
+          if (p.endDate > latestEnd) latestEnd = p.endDate;
+          if (p.startDate > today) queuedCount++;
+          if (p.endDate >= today) {
+            if (!earliestActiveStart || p.startDate < earliestActiveStart) {
+              earliestActiveStart = p.startDate;
+            }
+          }
+        }
+
+        const daysLeft = diffDays(today, latestEnd);
+        let status = 'active';
+        let sortRank = 3;
+
+        if (daysLeft < 0) {
+          status = 'expired';
+          sortRank = 1;
+        } else if (daysLeft <= 3) {
+          status = 'expiring';
+          sortRank = 2;
+        }
+
+        let progressPct = 0;
+        if (daysLeft >= 0 && earliestActiveStart) {
+          const totalSpan = Math.max(1, diffDays(earliestActiveStart, latestEnd));
+          progressPct = Math.max(4, Math.min(100, Math.round((daysLeft / totalSpan) * 100)));
+        }
+
+        return {
+          status,
+          daysLeft,
+          latestEnd,
+          earliestActiveStart,
+          queuedCount,
+          progressPct,
+          sortRank,
+          sortKey: daysLeft
+        };
+      }
+
+      function getPaymentTag(p) {
+        const today = todayYMD();
+        if (p.startDate > today) return { label: 'QUEUED · STACKED', cls: 'badge-sky' };
+        if (p.endDate >= today) return { label: 'CURRENT', cls: 'badge-emerald' };
+        return { label: 'COMPLETED', cls: 'badge-gray' };
+      }
+
+      // ---------- DOM REFS ----------
+      const homeView = document.getElementById('homeView');
+      const detailView = document.getElementById('detailView');
+      const membersListEl = document.getElementById('membersList');
+      const searchInput = document.getElementById('searchInput');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+      const activeFilterBar = document.getElementById('activeFilterBar');
+      const activeFilterLabel = document.getElementById('activeFilterLabel');
+      const resetFilterBtn = document.getElementById('resetFilterBtn');
+
+      const countActiveEl = document.getElementById('countActive');
+      const countExpiringEl = document.getElementById('countExpiring');
+      const countExpiredEl = document.getElementById('countExpired');
+
+      const detailMemberName = document.getElementById('detailMemberName');
+      const detailStatusPill = document.getElementById('detailStatusPill');
+      const detailQueuedBadge = document.getElementById('detailQueuedBadge');
+      const detailCountdown = document.getElementById('detailCountdown');
+      const detailValidUntil = document.getElementById('detailValidUntil');
+      const detailProgressBar = document.getElementById('detailProgressBar');
+      const paymentHistoryList = document.getElementById('paymentHistoryList');
+      const historyCountEl = document.getElementById('historyCount');
+
+      const addMemberModal = document.getElementById('addMemberModal');
+      const addMemberForm = document.getElementById('addMemberForm');
+      const newMemberNameInput = document.getElementById('newMemberNameInput');
+
+      const addPaymentModal = document.getElementById('addPaymentModal');
+      const addPaymentForm = document.getElementById('addPaymentForm');
+      const paymentSheetTitle = document.getElementById('paymentSheetTitle');
+      const screenshotFileInput = document.getElementById('screenshotFileInput');
+      const uploadDropZone = document.getElementById('uploadDropZone');
+      const uploadEmptyState = document.getElementById('uploadEmptyState');
+      const uploadPreviewState = document.getElementById('uploadPreviewState');
+      const uploadPreviewImg = document.getElementById('uploadPreviewImg');
+      const uploadFileName = document.getElementById('uploadFileName');
+      const uploadFileSizeText = document.getElementById('uploadFileSizeText');
+      const replaceScreenshotBtn = document.getElementById('replaceScreenshotBtn');
+      const stackingBanner = document.getElementById('stackingBanner');
+      const stackingBannerText = document.getElementById('stackingBannerText');
+      const paidOnInput = document.getElementById('paidOnInput');
+      const startsFromInput = document.getElementById('startsFromInput');
+      const validUntilInput = document.getElementById('validUntilInput');
+      const paymentFormError = document.getElementById('paymentFormError');
+
+      const lightboxModal = document.getElementById('lightboxModal');
+      const lightboxTitle = document.getElementById('lightboxTitle');
+      const lightboxSubtitle = document.getElementById('lightboxSubtitle');
+      const lightboxImage = document.getElementById('lightboxImage');
+
+      const confirmModal = document.getElementById('confirmModal');
+      const confirmTitle = document.getElementById('confirmTitle');
+      const confirmMessage = document.getElementById('confirmMessage');
+
+      const toastEl = document.getElementById('toast');
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2600);
+      }
+
+      // ---------- RENDER HOME ----------
+      function renderHome() {
+        let activeCount = 0;
+        let expiringCount = 0;
+        let expiredCount = 0;
+
+        const enriched = state.members.map((m) => {
+          const info = computeMemberStatus(m);
+          if (info.status === 'active') activeCount++;
+          else if (info.status === 'expiring') expiringCount++;
+          else if (info.status === 'expired') expiredCount++;
+          return { member: m, info };
+        });
+
+        countActiveEl.textContent = activeCount;
+        countExpiringEl.textContent = expiringCount;
+        countExpiredEl.textContent = expiredCount;
+
+        document.querySelectorAll('.filter-pill').forEach((btn) => {
+          btn.classList.toggle('selected', state.filter === btn.getAttribute('data-filter'));
+        });
+
+        if (state.filter !== 'all') {
+          activeFilterBar.classList.remove('hidden');
+          const labelMap = { active: 'Active members', expiring: 'Expiring within 3 days', expired: 'Expired members' };
+          activeFilterLabel.textContent = `Filter: ${labelMap[state.filter]}`;
+        } else {
+          activeFilterBar.classList.add('hidden');
+        }
+
+        const q = state.searchQuery.trim().toLowerCase();
+        const filtered = enriched
+          .filter(({ member, info }) => {
+            if (q && !member.name.toLowerCase().includes(q)) return false;
+            if (state.filter === 'all') return true;
+            return info.status === state.filter;
+          })
+          .sort((a, b) => {
+            if (a.info.sortRank !== b.info.sortRank) return a.info.sortRank - b.info.sortRank;
+            if (a.info.sortKey !== b.info.sortKey) return a.info.sortKey - b.info.sortKey;
+            return a.member.name.localeCompare(b.member.name);
+          });
+
+        if (filtered.length === 0) {
+          const isSearching = q.length > 0 || state.filter !== 'all';
+          membersListEl.innerHTML = `
+            <div class="card empty-card">
+              <div class="empty-icon">
+                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 7a4 4 0 100 8 4 4 0 000-8zm14 14v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" stroke-linecap="round" stroke-linejoin="round"></path>
+                </svg>
+              </div>
+              <p class="empty-title">${isSearching ? 'No matching members' : 'No members yet'}</p>
+              <p class="empty-sub">${isSearching ? 'Try another name or clear your active filter.' : 'Tap the green + button below to add your first library member.'}</p>
+            </div>
+          `;
+          return;
+        }
+
+        membersListEl.innerHTML = filtered
+          .map(({ member, info }) => {
+            let avatarCls = 'avatar-gray';
+            let badgeCls = 'badge-gray';
+            let badgeText = 'No plan';
+            let subText = 'No payments added yet';
+
+            if (info.status === 'expired') {
+              avatarCls = 'avatar-rose';
+              badgeCls = 'badge-rose';
+              badgeText = `Expired ${Math.abs(info.daysLeft)}d ago`;
+              subText = `Ended ${formatShortDate(info.latestEnd)}`;
+            } else if (info.status === 'expiring') {
+              avatarCls = 'avatar-amber';
+              badgeCls = 'badge-amber';
+              badgeText = info.daysLeft === 0 ? 'Ends today' : `${info.daysLeft}d left`;
+              subText = info.daysLeft === 1 ? 'Valid till tomorrow' : `Valid till ${formatShortDate(info.latestEnd)}`;
+            } else if (info.status === 'active') {
+              avatarCls = 'avatar-emerald';
+              badgeCls = 'badge-emerald';
+              badgeText = `${info.daysLeft}d left`;
+              subText = `Valid till ${formatShortDate(info.latestEnd)}` + (info.queuedCount > 0 ? ` · +${info.queuedCount} Queued` : '');
+            }
+
+            return `
+              <button type="button" data-member-id="${member.id}" class="card member-row">
+                <div class="member-left">
+                  <div class="avatar ${avatarCls}">${escapeHtml(getInitials(member.name))}</div>
+                  <div class="member-text">
+                    <p class="member-name">${escapeHtml(member.name)}</p>
+                    <p class="member-sub">${escapeHtml(subText)}</p>
+                  </div>
+                </div>
+                <span class="badge ${badgeCls}">${escapeHtml(badgeText)}</span>
+              </button>
+            `;
+          })
+          .join('');
+      }
+
+      // ---------- RENDER DETAIL ----------
+      function renderDetail() {
+        const member = state.members.find((m) => m.id === state.selectedMemberId);
+        if (!member) { showHomeView(); return; }
+
+        const info = computeMemberStatus(member);
+        detailMemberName.textContent = member.name;
+
+        if (info.status === 'active') {
+          detailStatusPill.className = 'status-pill badge-emerald';
+          detailStatusPill.innerHTML = '<span class="dot dot-emerald" style="width:6px;height:6px;"></span>ACTIVE';
+          detailCountdown.textContent = `${info.daysLeft} ${info.daysLeft === 1 ? 'Day' : 'Days'} Left`;
+          detailValidUntil.textContent = `Valid until ${formatShortDate(info.latestEnd, true)}`;
+          detailProgressBar.style.background = '#34D399';
+          detailProgressBar.style.width = `${info.progressPct}%`;
+        } else if (info.status === 'expiring') {
+          detailStatusPill.className = 'status-pill badge-amber';
+          detailStatusPill.innerHTML = '<span class="dot dot-amber" style="width:6px;height:6px;"></span>EXPIRING SOON';
+          detailCountdown.textContent = info.daysLeft === 0 ? 'Ends Today' : `${info.daysLeft} ${info.daysLeft === 1 ? 'Day' : 'Days'} Left`;
+          detailValidUntil.textContent = `Valid until ${formatShortDate(info.latestEnd, true)}`;
+          detailProgressBar.style.background = '#FBBF24';
+          detailProgressBar.style.width = `${Math.max(8, info.progressPct)}%`;
+        } else if (info.status === 'expired') {
+          detailStatusPill.className = 'status-pill badge-rose';
+          detailStatusPill.innerHTML = '<span class="dot dot-rose" style="width:6px;height:6px;"></span>EXPIRED';
+          const ago = Math.abs(info.daysLeft);
+          detailCountdown.textContent = `Expired ${ago} ${ago === 1 ? 'Day' : 'Days'} Ago`;
+          detailValidUntil.textContent = `Last valid until ${formatShortDate(info.latestEnd, true)}`;
+          detailProgressBar.style.background = '#EF4444';
+          detailProgressBar.style.width = '100%';
+        } else {
+          detailStatusPill.className = 'status-pill badge-gray';
+          detailStatusPill.innerHTML = '<span class="dot" style="width:6px;height:6px;background:#9CA3AF;"></span>NO PLAN';
+          detailCountdown.textContent = 'No Active Plan';
+          detailValidUntil.textContent = 'Tap "+ Add Payment" to record their first renewal';
+          detailProgressBar.style.background = '#4B5563';
+          detailProgressBar.style.width = '0%';
+        }
+
+        if (info.queuedCount > 0) {
+          detailQueuedBadge.textContent = `+${info.queuedCount} Queued`;
+          detailQueuedBadge.classList.remove('hidden');
+        } else {
+          detailQueuedBadge.classList.add('hidden');
+        }
+
+        const sortedPayments = [...(member.payments || [])].sort((a, b) => {
+          if (b.endDate !== a.endDate) return b.endDate.localeCompare(a.endDate);
+          return b.paidOn.localeCompare(a.paidOn);
+        });
+
+        historyCountEl.textContent = `${sortedPayments.length} ${sortedPayments.length === 1 ? 'record' : 'records'}`;
+
+        if (sortedPayments.length === 0) {
+          paymentHistoryList.innerHTML = `
+            <div class="card empty-card" style="padding:24px 16px;">
+              <p class="empty-sub">No payment screenshots saved for ${escapeHtml(member.name)} yet.</p>
+            </div>
+          `;
+          return;
+        }
+
+        paymentHistoryList.innerHTML = sortedPayments
+          .map((p) => {
+            const tag = getPaymentTag(p);
+            const hasImg = Boolean(p.screenshot);
+            return `
+              <div class="card history-card">
+                <div class="history-meta">
+                  <div class="history-tag-row">
+                    <span class="mini-tag ${tag.cls}">${tag.label}</span>
+                    <button type="button" data-delete-payment-id="${p.id}" aria-label="Delete payment" class="del-icon-btn delete-payment-btn">
+                      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round"></path>
+                      </svg>
+                    </button>
+                  </div>
+                  <p class="history-range">${escapeHtml(formatShortDate(p.startDate))}<span class="arrow">→</span>${escapeHtml(formatShortDate(p.endDate))}</p>
+                  <p class="history-paid">Paid on ${escapeHtml(formatShortDate(p.paidOn, true))}</p>
+                </div>
+
+                ${
+                  hasImg
+                    ? `<button type="button" data-preview-payment-id="${p.id}" class="receipt-thumb-btn preview-receipt-btn">
+                        <img src="${p.screenshot}" alt="Receipt" />
+                        <span class="zoom-badge">
+                          <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <circle cx="11" cy="11" r="7"></circle>
+                            <path d="M21 21l-4.35-4.35M11 8v6M8 11h6" stroke-linecap="round"></path>
+                          </svg>
+                        </span>
+                      </button>`
+                    : `<div class="no-photo-box">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                          <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" stroke-linecap="round" stroke-linejoin="round"></path>
+                        </svg>
+                        <span>No photo</span>
+                      </div>`
+                }
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      // ---------- NAVIGATION ----------
+      function showHomeView() {
+        state.selectedMemberId = null;
+        detailView.classList.add('hidden');
+        homeView.classList.remove('hidden');
+        renderHome();
+      }
+
+      function showDetailView(memberId) {
+        state.selectedMemberId = memberId;
+        homeView.classList.add('hidden');
+        detailView.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        renderDetail();
+      }
+
+      // ---------- SMART STACKING LOGIC ----------
+      function getMemberLatestEnd(member) {
+        if (!member || !member.payments || !member.payments.length) return null;
+        return member.payments.reduce((max, p) => (p.endDate > max ? p.endDate : max), member.payments[0].endDate);
+      }
+
+      function updateDurationChipUI(mode) {
+        paymentDraft.durationMode = mode;
+        document.querySelectorAll('.duration-chip').forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-duration') === mode);
+        });
+      }
+
+      function applyDurationToEndDate() {
+        const start = startsFromInput.value;
+        if (!start) return;
+        if (paymentDraft.durationMode === '15d') validUntilInput.value = addDaysYMD(start, 15);
+        else if (paymentDraft.durationMode === '1m') validUntilInput.value = addMonthsYMD(start, 1);
+        else if (paymentDraft.durationMode === '3m') validUntilInput.value = addMonthsYMD(start, 3);
+      }
+
+      function evaluateSmartStacking() {
+        const member = state.members.find((m) => m.id === state.selectedMemberId);
+        const paidOn = paidOnInput.value || todayYMD();
+        const latestEnd = getMemberLatestEnd(member);
+
+        if (latestEnd && latestEnd > paidOn) {
+          if (!paymentDraft.manualStartOverride) startsFromInput.value = latestEnd;
+          stackingBannerText.textContent = `Active plan ends ${formatShortDate(latestEnd)} — stacking automatically after ${formatShortDate(latestEnd)}.`;
+          stackingBanner.classList.remove('hidden');
+        } else {
+          if (!paymentDraft.manualStartOverride) startsFromInput.value = paidOn;
+          stackingBanner.classList.add('hidden');
+        }
+
+        if (paymentDraft.durationMode !== 'custom') applyDurationToEndDate();
+      }
+
+      function openAddPaymentSheet() {
+        const member = state.members.find((m) => m.id === state.selectedMemberId);
+        if (!member) return;
+
+        paymentSheetTitle.textContent = `Add Payment · ${member.name}`;
+        paymentDraft = { screenshot: '', fileName: '', sizeKB: 0, durationMode: '1m', manualStartOverride: false };
+
+        screenshotFileInput.value = '';
+        uploadEmptyState.classList.remove('hidden');
+        uploadPreviewState.classList.add('hidden');
+        paymentFormError.classList.add('hidden');
+
+        paidOnInput.value = todayYMD();
+        updateDurationChipUI('1m');
+        evaluateSmartStacking();
+
+        addPaymentModal.classList.remove('hidden');
+      }
+
+      function closeAddPaymentSheet() { addPaymentModal.classList.add('hidden'); }
+
+      function compressImageFile(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              const maxW = 1200;
+              let w = img.width;
+              let h = img.height;
+              if (w > maxW) {
+                h = Math.round((h * maxW) / w);
+                w = maxW;
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+              const approxBytes = Math.round((dataUrl.length * 3) / 4);
+              resolve({ dataUrl, sizeKB: Math.max(1, Math.round(approxBytes / 1024)) });
+            };
+            img.onerror = reject;
+            img.src = ev.target.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function openConfirm(title, message, onConfirm) {
+        confirmTitle.textContent = title;
+        confirmMessage.textContent = message;
+        pendingConfirmAction = onConfirm;
+        confirmModal.classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        confirmModal.classList.add('hidden');
+        pendingConfirmAction = null;
+      }
+
+      // ---------- EVENT LISTENERS ----------
+      document.getElementById('statPills').addEventListener('click', (e) => {
+        const pill = e.target.closest('.filter-pill');
+        if (!pill) return;
+        const target = pill.getAttribute('data-filter');
+        state.filter = state.filter === target ? 'all' : target;
+        renderHome();
+      });
+
+      resetFilterBtn.addEventListener('click', () => { state.filter = 'all'; renderHome(); });
+
+      searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        clearSearchBtn.classList.toggle('hidden', state.searchQuery.length === 0);
+        renderHome();
+      });
+
+      clearSearchBtn.addEventListener('click', () => {
+        state.searchQuery = '';
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        renderHome();
+      });
+
+      membersListEl.addEventListener('click', (e) => {
+        const row = e.target.closest('.member-row');
+        if (row) showDetailView(row.getAttribute('data-member-id'));
+      });
+
+      document.getElementById('backToHomeBtn').addEventListener('click', showHomeView);
+
+      document.getElementById('openAddMemberBtn').addEventListener('click', () => {
+        newMemberNameInput.value = '';
+        addMemberModal.classList.remove('hidden');
+        setTimeout(() => newMemberNameInput.focus(), 120);
+      });
+
+      document.getElementById('closeAddMemberBtn').addEventListener('click', () => addMemberModal.classList.add('hidden'));
+      addMemberModal.addEventListener('click', (e) => { if (e.target === addMemberModal) addMemberModal.classList.add('hidden'); });
+
+      addMemberForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = newMemberNameInput.value.trim();
+        if (!name) return;
+        const newMember = { id: 'mem_' + Date.now(), name, payments: [] };
+        state.members.unshift(newMember);
+        await saveMembers(state.members);
+        addMemberModal.classList.add('hidden');
+        showToast(`${name} added`);
+        showDetailView(newMember.id);
+      });
+
+      document.getElementById('deleteMemberBtn').addEventListener('click', () => {
+        const member = state.members.find((m) => m.id === state.selectedMemberId);
+        if (!member) return;
+        openConfirm(
+          `Delete ${member.name}?`,
+          'This will remove this member account and all saved payment screenshots from local storage.',
+          async () => {
+            for (const p of (member.payments || [])) {
+              if (p.receiptPath) await deleteReceiptImageNative(p.receiptPath);
+            }
+            state.members = state.members.filter((m) => m.id !== member.id);
+            await saveMembers(state.members);
+            showToast(`${member.name} deleted`);
+            showHomeView();
+          }
+        );
+      });
+
+      document.getElementById('openAddPaymentBtn').addEventListener('click', openAddPaymentSheet);
+      document.getElementById('closeAddPaymentBtn').addEventListener('click', closeAddPaymentSheet);
+      addPaymentModal.addEventListener('click', (e) => { if (e.target === addPaymentModal) closeAddPaymentSheet(); });
+
+      uploadDropZone.addEventListener('click', (e) => {
+        if (e.target.closest('#replaceScreenshotBtn')) return;
+        screenshotFileInput.click();
+      });
+
+      replaceScreenshotBtn.addEventListener('click', () => screenshotFileInput.click());
+
+      screenshotFileInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const { dataUrl, sizeKB } = await compressImageFile(file);
+          paymentDraft.screenshot = dataUrl;
+          paymentDraft.fileName = file.name;
+          paymentDraft.sizeKB = sizeKB;
+          uploadPreviewImg.src = dataUrl;
+          uploadFileName.textContent = file.name;
+          uploadFileSizeText.textContent = `Ready · ${sizeKB} KB`;
+          uploadEmptyState.classList.add('hidden');
+          uploadPreviewState.classList.remove('hidden');
+        } catch (err) {
+          showToast('Could not read image');
+        }
+      });
+
+      paidOnInput.addEventListener('change', () => {
+        paymentDraft.manualStartOverride = false;
+        evaluateSmartStacking();
+      });
+
+      startsFromInput.addEventListener('change', () => {
+        paymentDraft.manualStartOverride = true;
+        if (paymentDraft.durationMode !== 'custom') applyDurationToEndDate();
+      });
+
+      document.getElementById('durationChips').addEventListener('click', (e) => {
+        const chip = e.target.closest('.duration-chip');
+        if (!chip) return;
+        const mode = chip.getAttribute('data-duration');
+        updateDurationChipUI(mode);
+        if (mode === 'custom') validUntilInput.focus();
+        else applyDurationToEndDate();
+      });
+
+      validUntilInput.addEventListener('change', () => updateDurationChipUI('custom'));
+
+      addPaymentForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const member = state.members.find((m) => m.id === state.selectedMemberId);
+        if (!member) return;
+
+        const paidOn = paidOnInput.value;
+        const startDate = startsFromInput.value;
+        const endDate = validUntilInput.value;
+
+        if (!paidOn || !startDate || !endDate) {
+          paymentFormError.textContent = 'Please select all dates.';
+          paymentFormError.classList.remove('hidden');
+          return;
+        }
+        if (endDate <= startDate) {
+          paymentFormError.textContent = 'Valid Until date must be after Starts From date.';
+          paymentFormError.classList.remove('hidden');
+          return;
+        }
+
+        paymentFormError.classList.add('hidden');
+
+        const paymentId = 'pay_' + Date.now();
+        let receiptPath = '';
+        if (paymentDraft.screenshot && NativeFS) {
+          receiptPath = (await saveReceiptImageNative(paymentId, paymentDraft.screenshot)) || '';
+        }
+
+        const newPayment = {
+          id: paymentId,
+          paidOn,
+          startDate,
+          endDate,
+          screenshot: paymentDraft.screenshot,
+          receiptPath,
+          fileName: paymentDraft.fileName,
+          sizeKB: paymentDraft.sizeKB
+        };
+
+        member.payments = member.payments || [];
+        member.payments.push(newPayment);
+
+        await saveMembers(state.members);
+        closeAddPaymentSheet();
+        renderDetail();
+        showToast(`Saved · Valid till ${formatShortDate(endDate)}`);
+      });
+
+      paymentHistoryList.addEventListener('click', (e) => {
+        const previewBtn = e.target.closest('.preview-receipt-btn');
+        if (previewBtn) {
+          const payId = previewBtn.getAttribute('data-preview-payment-id');
+          const member = state.members.find((m) => m.id === state.selectedMemberId);
+          const payment = member && member.payments.find((p) => p.id === payId);
+          if (payment && payment.screenshot) {
+            lightboxTitle.textContent = `${member.name} · ${formatShortDate(payment.startDate)} → ${formatShortDate(payment.endDate)}`;
+            lightboxSubtitle.textContent = `Paid on ${formatShortDate(payment.paidOn, true)}${payment.fileName ? ' · ' + payment.fileName : ''}`;
+            lightboxImage.src = payment.screenshot;
+            lightboxModal.classList.remove('hidden');
+          }
+          return;
+        }
+
+        const delBtn = e.target.closest('.delete-payment-btn');
+        if (delBtn) {
+          const payId = delBtn.getAttribute('data-delete-payment-id');
+          const member = state.members.find((m) => m.id === state.selectedMemberId);
+          const payment = member && member.payments.find((p) => p.id === payId);
+          if (!payment) return;
+          openConfirm(
+            'Delete payment record?',
+            `Remove the ${formatShortDate(payment.startDate)} → ${formatShortDate(payment.endDate)} payment and recalculate countdown?`,
+            async () => {
+              if (payment.receiptPath) await deleteReceiptImageNative(payment.receiptPath);
+              member.payments = member.payments.filter((p) => p.id !== payId);
+              await saveMembers(state.members);
+              renderDetail();
+              showToast('Payment deleted');
+            }
+          );
+        }
+      });
+
+      document.getElementById('closeLightboxBtn').addEventListener('click', () => lightboxModal.classList.add('hidden'));
+      lightboxModal.addEventListener('click', (e) => { if (e.target === lightboxModal) lightboxModal.classList.add('hidden'); });
+
+      document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+      confirmModal.addEventListener('click', (e) => { if (e.target === confirmModal) closeConfirm(); });
+      document.getElementById('confirmOkBtn').addEventListener('click', async () => {
+        const fn = pendingConfirmAction;
+        closeConfirm();
+        if (fn) await fn();
+      });
+
+      // ---------- INIT ----------
+      async function init() {
+        if (isNativeAndroid) {
+          await initNativePermissionsAndDir();
+          await requestNativeNotificationPermission();
+        } else {
+          await openIndexedDB();
+        }
+        state.members = await loadMembers();
+        renderHome();
+        if (isNativeAndroid) {
+          scheduleExpiryNotifications(state.members);
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
