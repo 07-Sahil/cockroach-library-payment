@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0F1115" />
   <title>Cockroach Library Payment</title>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <style>
     :root {
       color-scheme: dark;
@@ -73,7 +75,6 @@
       box-shadow: 0 0 60px rgba(0, 0, 0, 0.65);
     }
 
-    /* Header */
     .top-header {
       position: sticky;
       top: 0;
@@ -135,7 +136,6 @@
     .icon-circle-btn:active { transform: scale(0.94); }
     .icon-circle-btn.danger:hover { color: var(--rose-light); border-color: var(--rose-border); }
 
-    /* Main container */
     .main-pad {
       padding: 16px;
       display: flex;
@@ -143,7 +143,6 @@
       gap: 14px;
     }
 
-    /* Stat pills */
     .stat-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -184,10 +183,7 @@
     .count-amber { font-weight: 700; color: var(--amber-light); }
     .count-rose { font-weight: 700; color: var(--rose-light); }
 
-    /* Search */
-    .search-wrap {
-      position: relative;
-    }
+    .search-wrap { position: relative; }
 
     .search-icon {
       position: absolute;
@@ -236,7 +232,6 @@
       cursor: pointer;
     }
 
-    /* Filter indicator */
     .filter-bar {
       display: flex;
       align-items: center;
@@ -252,7 +247,6 @@
       font-size: 12px;
     }
 
-    /* Member list */
     .members-list {
       display: flex;
       flex-direction: column;
@@ -305,9 +299,7 @@
     .avatar-rose { background: var(--rose-bg); color: var(--rose-light); }
     .avatar-gray { background: rgba(107, 114, 128, 0.22); color: #D1D5DB; }
 
-    .member-text {
-      min-width: 0;
-    }
+    .member-text { min-width: 0; }
 
     .member-name {
       margin: 0;
@@ -343,7 +335,6 @@
     .badge-sky { background: var(--sky-bg); color: var(--sky-light); border: 1px solid var(--sky-border); }
     .badge-gray { background: rgba(107, 114, 128, 0.18); color: #9CA3AF; border: 1px solid rgba(107, 114, 128, 0.28); }
 
-    /* Empty state */
     .empty-card {
       padding: 36px 20px;
       text-align: center;
@@ -380,7 +371,6 @@
       line-height: 1.5;
     }
 
-    /* FAB */
     .fab {
       position: fixed;
       bottom: calc(24px + env(safe-area-inset-bottom, 0px));
@@ -400,7 +390,6 @@
 
     .fab:active { transform: scale(0.93); }
 
-    /* Detail Hero */
     .hero-card {
       padding: 20px;
       display: flex;
@@ -472,7 +461,6 @@
 
     .btn-primary:active { transform: scale(0.985); }
 
-    /* Payment History */
     .section-head {
       display: flex;
       align-items: center;
@@ -606,7 +594,6 @@
       flex-shrink: 0;
     }
 
-    /* Modals & Bottom Sheets */
     .backdrop {
       position: fixed;
       inset: 0;
@@ -703,7 +690,6 @@
       gap: 10px;
     }
 
-    /* Upload box */
     .upload-zone {
       border: 1px dashed #343D4F;
       background: #12161E;
@@ -766,7 +752,6 @@
       flex-shrink: 0;
     }
 
-    /* Info banner */
     .stack-banner {
       border-radius: 12px;
       background: var(--emerald-bg);
@@ -780,7 +765,6 @@
       line-height: 1.45;
     }
 
-    /* Duration chips */
     .chips-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -811,7 +795,6 @@
       font-weight: 500;
     }
 
-    /* Lightbox */
     .lightbox {
       position: fixed;
       inset: 0;
@@ -855,7 +838,6 @@
       display: block;
     }
 
-    /* Confirm dialog */
     .confirm-box {
       width: 100%;
       max-width: 340px;
@@ -886,7 +868,6 @@
       font-weight: 600;
     }
 
-    /* Toast */
     .toast {
       position: fixed;
       bottom: calc(92px + env(safe-area-inset-bottom, 0px));
@@ -1066,7 +1047,7 @@
                   <img id="uploadPreviewImg" src="" alt="Receipt preview" class="upload-preview-img" />
                   <div style="min-width:0;">
                     <div id="uploadFileName" style="font-size:13px; font-weight:600; color:#FFFFFF; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">receipt.jpg</div>
-                    <div style="font-size:11px; color:#34D399; margin-top:3px;" id="uploadFileSizeText">Saved locally</div>
+                    <div style="font-size:11px; color:#34D399; margin-top:3px;" id="uploadFileSizeText">Ready</div>
                   </div>
                 </div>
                 <button id="replaceScreenshotBtn" type="button" class="replace-btn">Replace</button>
@@ -1153,6 +1134,154 @@
     (function () {
       'use strict';
 
+      // ---------- FIREBASE CONFIG (Live Two-Phone Sync) ----------
+      const firebaseConfig = {
+        apiKey: "AIzaSyDrPU4iJAt7_73r_R4r6FNs3mhdrLd3MUw",
+        authDomain: "payment-5c97c.firebaseapp.com",
+        projectId: "payment-5c97c",
+        storageBucket: "payment-5c97c.firebasestorage.app",
+        messagingSenderId: "893980796281",
+        appId: "1:893980796281:web:faab6b9717aae2f553fba8"
+      };
+
+      let firestoreDB = null;
+      let cloudMembersMap = {};
+      let cloudPaymentsMap = {};
+      let cloudMembersLoaded = false;
+      let cloudPaymentsLoaded = false;
+
+      function initFirebaseSync() {
+        try {
+          if (!window.firebase || typeof window.firebase.initializeApp !== 'function') return;
+          if (!window.firebase.apps.length) {
+            window.firebase.initializeApp(firebaseConfig);
+          }
+          firestoreDB = window.firebase.firestore();
+          firestoreDB.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+
+          firestoreDB.collection('members').onSnapshot(
+            (snap) => {
+              const nextMap = {};
+              snap.forEach((doc) => {
+                const d = doc.data();
+                nextMap[doc.id] = { id: doc.id, name: d.name || 'Unnamed', createdAt: d.createdAt || 0 };
+              });
+              cloudMembersMap = nextMap;
+              cloudMembersLoaded = true;
+              applyCloudState();
+            },
+            () => {}
+          );
+
+          firestoreDB.collection('payments').onSnapshot(
+            (snap) => {
+              const nextMap = {};
+              snap.forEach((doc) => {
+                const d = doc.data();
+                nextMap[doc.id] = {
+                  id: doc.id,
+                  memberId: d.memberId,
+                  paidOn: d.paidOn,
+                  startDate: d.startDate,
+                  endDate: d.endDate,
+                  screenshot: d.screenshot || '',
+                  fileName: d.fileName || '',
+                  sizeKB: d.sizeKB || 0,
+                  createdAt: d.createdAt || 0
+                };
+              });
+              cloudPaymentsMap = nextMap;
+              cloudPaymentsLoaded = true;
+              applyCloudState();
+            },
+            () => {}
+          );
+        } catch (err) {
+          firestoreDB = null;
+        }
+      }
+
+      async function applyCloudState() {
+        if (!cloudMembersLoaded || !cloudPaymentsLoaded) return;
+
+        const groupedPayments = {};
+        for (const p of Object.values(cloudPaymentsMap)) {
+          if (!p.memberId) continue;
+          if (!groupedPayments[p.memberId]) groupedPayments[p.memberId] = [];
+          groupedPayments[p.memberId].push(p);
+        }
+
+        const mergedMembers = Object.values(cloudMembersMap)
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+          .map((m) => ({
+            id: m.id,
+            name: m.name,
+            createdAt: m.createdAt || 0,
+            payments: groupedPayments[m.id] || []
+          }));
+
+        state.members = mergedMembers;
+        await saveLocalCache(state.members);
+        if (state.selectedMemberId) renderDetail();
+        else renderHome();
+        if (isNativeAndroid) scheduleExpiryNotifications(state.members);
+      }
+
+      async function cloudAddMember(member) {
+        if (!firestoreDB) return;
+        try {
+          await firestoreDB.collection('members').doc(member.id).set({
+            id: member.id,
+            name: member.name,
+            createdAt: member.createdAt || Date.now()
+          });
+        } catch (err) {
+          // Offline queue will retry when online
+        }
+      }
+
+      async function cloudDeleteMember(member) {
+        if (!firestoreDB) return;
+        try {
+          const batch = firestoreDB.batch();
+          batch.delete(firestoreDB.collection('members').doc(member.id));
+          for (const p of (member.payments || [])) {
+            batch.delete(firestoreDB.collection('payments').doc(p.id));
+          }
+          await batch.commit();
+        } catch (err) {
+          // Ignore offline error
+        }
+      }
+
+      async function cloudAddPayment(memberId, payment) {
+        if (!firestoreDB) return;
+        try {
+          await firestoreDB.collection('payments').doc(payment.id).set({
+            id: payment.id,
+            memberId,
+            paidOn: payment.paidOn,
+            startDate: payment.startDate,
+            endDate: payment.endDate,
+            screenshot: payment.screenshot || '',
+            fileName: payment.fileName || '',
+            sizeKB: payment.sizeKB || 0,
+            createdAt: payment.createdAt || Date.now()
+          });
+        } catch (err) {
+          // Offline queue will retry when online
+        }
+      }
+
+      async function cloudDeletePayment(paymentId) {
+        if (!firestoreDB) return;
+        try {
+          await firestoreDB.collection('payments').doc(paymentId).delete();
+        } catch (err) {
+          // Ignore offline error
+        }
+      }
+
       // ---------- DATE HELPERS ----------
       function toYMD(date) {
         const y = date.getFullYear();
@@ -1213,7 +1342,7 @@
           .replace(/'/g, '&#39;');
       }
 
-      // ---------- NATIVE ANDROID STORAGE (Capacitor Filesystem) + BROWSER FALLBACK ----------
+      // ---------- NATIVE ANDROID LOCAL STORAGE + BROWSER FALLBACK ----------
       const isNativeAndroid = Boolean(
         window.Capacitor &&
         typeof window.Capacitor.isNativePlatform === 'function' &&
@@ -1229,7 +1358,7 @@
 
       const DB_NAME = 'CockroachLibraryPaymentDB';
       const STORE_NAME = 'app_state';
-      const LS_KEY = 'cockroach_library_payment_v2';
+      const LS_KEY = 'cockroach_library_payment_v3';
       let dbInstance = null;
 
       async function initNativePermissionsAndDir() {
@@ -1238,11 +1367,8 @@
           if (typeof NativeFS.requestPermissions === 'function') {
             await NativeFS.requestPermissions();
           }
-        } catch (err) {
-          // Continue with app-accessible storage
-        }
+        } catch (err) {}
 
-        // Try Documents/CockroachLibraryPayment first; fall back to DATA if scoped storage restricts it
         try {
           await NativeFS.mkdir({ path: `${NATIVE_ROOT}/receipts`, directory: 'DOCUMENTS', recursive: true });
           activeNativeDir = 'DOCUMENTS';
@@ -1250,9 +1376,7 @@
           activeNativeDir = 'DATA';
           try {
             await NativeFS.mkdir({ path: `${NATIVE_ROOT}/receipts`, directory: 'DATA', recursive: true });
-          } catch (e2) {
-            // Directory may already exist
-          }
+          } catch (e2) {}
         }
       }
 
@@ -1263,9 +1387,7 @@
           if (status.display !== 'granted') {
             await NativeNotif.requestPermissions();
           }
-        } catch (err) {
-          // Ignore if user declines
-        }
+        } catch (err) {}
       }
 
       async function saveReceiptImageNative(paymentId, dataUrl) {
@@ -1288,10 +1410,7 @@
       async function loadReceiptImageNative(relPath) {
         if (!NativeFS || !relPath) return '';
         try {
-          const res = await NativeFS.readFile({
-            path: relPath,
-            directory: activeNativeDir
-          });
+          const res = await NativeFS.readFile({ path: relPath, directory: activeNativeDir });
           return `data:image/jpeg;base64,${res.data}`;
         } catch (err) {
           return '';
@@ -1302,9 +1421,7 @@
         if (!NativeFS || !relPath) return;
         try {
           await NativeFS.deleteFile({ path: relPath, directory: activeNativeDir });
-        } catch (err) {
-          // Ignore missing file
-        }
+        } catch (err) {}
       }
 
       function openIndexedDB() {
@@ -1324,24 +1441,32 @@
         });
       }
 
-      async function saveMembers(members) {
+      async function saveLocalCache(members) {
         if (NativeFS) {
           try {
-            // Strip inline base64 data before writing members.json when receiptPath exists
-            const diskPayload = members.map((m) => ({
-              id: m.id,
-              name: m.name,
-              payments: (m.payments || []).map((p) => ({
-                id: p.id,
-                paidOn: p.paidOn,
-                startDate: p.startDate,
-                endDate: p.endDate,
-                fileName: p.fileName || '',
-                sizeKB: p.sizeKB || 0,
-                receiptPath: p.receiptPath || '',
-                screenshot: p.receiptPath ? '' : (p.screenshot || '')
-              }))
-            }));
+            const diskPayload = [];
+            for (const m of members) {
+              const paymentsOut = [];
+              for (const p of (m.payments || [])) {
+                let rPath = p.receiptPath || '';
+                if (!rPath && p.screenshot) {
+                  rPath = (await saveReceiptImageNative(p.id, p.screenshot)) || '';
+                  p.receiptPath = rPath;
+                }
+                paymentsOut.push({
+                  id: p.id,
+                  memberId: m.id,
+                  paidOn: p.paidOn,
+                  startDate: p.startDate,
+                  endDate: p.endDate,
+                  fileName: p.fileName || '',
+                  sizeKB: p.sizeKB || 0,
+                  receiptPath: rPath,
+                  screenshot: rPath ? '' : (p.screenshot || '')
+                });
+              }
+              diskPayload.push({ id: m.id, name: m.name, createdAt: m.createdAt || 0, payments: paymentsOut });
+            }
             await NativeFS.writeFile({
               path: NATIVE_DATA_FILE,
               data: JSON.stringify(diskPayload, null, 2),
@@ -1349,11 +1474,8 @@
               encoding: 'utf8',
               recursive: true
             });
-            scheduleExpiryNotifications(members);
             return true;
-          } catch (err) {
-            // Fall through to browser storage
-          }
+          } catch (err) {}
         }
 
         if (dbInstance) {
@@ -1371,13 +1493,11 @@
 
         try {
           localStorage.setItem(LS_KEY, JSON.stringify(members));
-        } catch (err) {
-          // Ignore storage quota errors in fallback mode
-        }
+        } catch (err) {}
         return true;
       }
 
-      async function loadMembers() {
+      async function loadLocalCache() {
         if (NativeFS) {
           try {
             const res = await NativeFS.readFile({
@@ -1440,7 +1560,6 @@
             const info = computeMemberStatus(member);
             if (!info.latestEnd) continue;
 
-            // 2 days before expiry at 9:00 AM
             const twoDaysBefore = parseYMD(addDaysYMD(info.latestEnd, -2));
             twoDaysBefore.setHours(9, 0, 0, 0);
             if (twoDaysBefore.getTime() > nowMs + 5000) {
@@ -1452,7 +1571,6 @@
               });
             }
 
-            // Expiry day at 9:00 AM
             const expiryMorning = parseYMD(info.latestEnd);
             expiryMorning.setHours(9, 0, 0, 0);
             if (expiryMorning.getTime() > nowMs + 5000) {
@@ -1468,9 +1586,7 @@
           if (toSchedule.length > 0) {
             await NativeNotif.schedule({ notifications: toSchedule.slice(0, 60) });
           }
-        } catch (err) {
-          // Ignore if notification permission not granted
-        }
+        } catch (err) {}
       }
 
       // ---------- APP STATE ----------
@@ -1908,7 +2024,7 @@
           reader.onload = (ev) => {
             const img = new Image();
             img.onload = () => {
-              const maxW = 1200;
+              const maxW = 900;
               let w = img.width;
               let h = img.height;
               if (w > maxW) {
@@ -1919,7 +2035,7 @@
               canvas.width = w;
               canvas.height = h;
               canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-              const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
               const approxBytes = Math.round((dataUrl.length * 3) / 4);
               resolve({ dataUrl, sizeKB: Math.max(1, Math.round(approxBytes / 1024)) });
             };
@@ -1987,9 +2103,10 @@
         e.preventDefault();
         const name = newMemberNameInput.value.trim();
         if (!name) return;
-        const newMember = { id: 'mem_' + Date.now(), name, payments: [] };
+        const newMember = { id: 'mem_' + Date.now(), name, createdAt: Date.now(), payments: [] };
         state.members.unshift(newMember);
-        await saveMembers(state.members);
+        await saveLocalCache(state.members);
+        cloudAddMember(newMember);
         addMemberModal.classList.add('hidden');
         showToast(`${name} added`);
         showDetailView(newMember.id);
@@ -2000,13 +2117,14 @@
         if (!member) return;
         openConfirm(
           `Delete ${member.name}?`,
-          'This will remove this member account and all saved payment screenshots from local storage.',
+          'This will remove this member account and all saved payment screenshots from both synced devices.',
           async () => {
             for (const p of (member.payments || [])) {
               if (p.receiptPath) await deleteReceiptImageNative(p.receiptPath);
             }
             state.members = state.members.filter((m) => m.id !== member.id);
-            await saveMembers(state.members);
+            await saveLocalCache(state.members);
+            cloudDeleteMember(member);
             showToast(`${member.name} deleted`);
             showHomeView();
           }
@@ -2034,7 +2152,7 @@
           paymentDraft.sizeKB = sizeKB;
           uploadPreviewImg.src = dataUrl;
           uploadFileName.textContent = file.name;
-          uploadFileSizeText.textContent = `Ready · ${sizeKB} KB`;
+          uploadFileSizeText.textContent = `Compressed · ${sizeKB} KB`;
           uploadEmptyState.classList.add('hidden');
           uploadPreviewState.classList.remove('hidden');
         } catch (err) {
@@ -2093,22 +2211,26 @@
 
         const newPayment = {
           id: paymentId,
+          memberId: member.id,
           paidOn,
           startDate,
           endDate,
           screenshot: paymentDraft.screenshot,
           receiptPath,
           fileName: paymentDraft.fileName,
-          sizeKB: paymentDraft.sizeKB
+          sizeKB: paymentDraft.sizeKB,
+          createdAt: Date.now()
         };
 
         member.payments = member.payments || [];
         member.payments.push(newPayment);
 
-        await saveMembers(state.members);
+        await saveLocalCache(state.members);
+        cloudAddPayment(member.id, newPayment);
         closeAddPaymentSheet();
         renderDetail();
-        showToast(`Saved · Valid till ${formatShortDate(endDate)}`);
+        if (isNativeAndroid) scheduleExpiryNotifications(state.members);
+        showToast(`Saved & synced · Valid till ${formatShortDate(endDate)}`);
       });
 
       paymentHistoryList.addEventListener('click', (e) => {
@@ -2134,12 +2256,14 @@
           if (!payment) return;
           openConfirm(
             'Delete payment record?',
-            `Remove the ${formatShortDate(payment.startDate)} → ${formatShortDate(payment.endDate)} payment and recalculate countdown?`,
+            `Remove the ${formatShortDate(payment.startDate)} → ${formatShortDate(payment.endDate)} payment from both synced devices?`,
             async () => {
               if (payment.receiptPath) await deleteReceiptImageNative(payment.receiptPath);
               member.payments = member.payments.filter((p) => p.id !== payId);
-              await saveMembers(state.members);
+              await saveLocalCache(state.members);
+              cloudDeletePayment(payId);
               renderDetail();
+              if (isNativeAndroid) scheduleExpiryNotifications(state.members);
               showToast('Payment deleted');
             }
           );
@@ -2165,11 +2289,10 @@
         } else {
           await openIndexedDB();
         }
-        state.members = await loadMembers();
+        state.members = await loadLocalCache();
         renderHome();
-        if (isNativeAndroid) {
-          scheduleExpiryNotifications(state.members);
-        }
+        if (isNativeAndroid) scheduleExpiryNotifications(state.members);
+        initFirebaseSync();
       }
 
       init();
