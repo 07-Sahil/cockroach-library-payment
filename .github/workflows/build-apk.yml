@@ -24,6 +24,14 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Pillow for icon generation
+        run: pip install --quiet pillow
+
       - name: Install dependencies
         run: npm install
 
@@ -33,11 +41,11 @@ jobs:
       - name: Patch AndroidManifest permissions
         run: node scripts/patch-android.js
 
+      - name: Apply custom app icon
+        run: python3 scripts/apply-icon.py
+
       - name: Sync Capacitor web assets and plugins
         run: npx cap sync android
-
-      - name: Generate Android App Icon
-        run: npx -y @capacitor/assets generate --android --iconBackgroundColor '#0F1115' --iconBackgroundColorDark '#0F1115' --splashBackgroundColor '#0F1115' --splashBackgroundColorDark '#0F1115'
 
       - name: Build Debug APK
         working-directory: android

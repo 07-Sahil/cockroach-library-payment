@@ -1,2743 +1,1337 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0F1115" />
-  <title>Cockroach Library Payment</title>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <style>
-    :root {
-      color-scheme: dark;
-      --bg-outer: #090B0E;
-      --bg-app: #0F1115;
-      --bg-card: #161A22;
-      --bg-card-active: #1C212B;
-      --bg-input: #13171F;
-      --border: #232936;
-      --border-input: #283040;
-      --text-main: #F3F4F6;
-      --text-muted: #9CA3AF;
-      --text-dim: #6B7280;
-      --emerald: #10B981;
-      --emerald-light: #34D399;
-      --emerald-bg: rgba(16, 185, 129, 0.14);
-      --emerald-border: rgba(16, 185, 129, 0.30);
-      --wa-green: #25D366;
-      --wa-bg: rgba(37, 211, 102, 0.14);
-      --wa-border: rgba(37, 211, 102, 0.34);
-      --amber: #F59E0B;
-      --amber-light: #FBBF24;
-      --amber-bg: rgba(245, 158, 11, 0.14);
-      --amber-border: rgba(245, 158, 11, 0.30);
-      --rose: #EF4444;
-      --rose-light: #FB7185;
-      --rose-bg: rgba(239, 68, 68, 0.14);
-      --rose-border: rgba(239, 68, 68, 0.30);
-      --sky-light: #38BDF8;
-      --sky-bg: rgba(56, 189, 248, 0.14);
-      --sky-border: rgba(56, 189, 248, 0.30);
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    body {
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
-      background: var(--bg-outer);
-      color: var(--text-main);
-      min-height: 100vh;
-      overflow-x: hidden;
-    }
-
-    button, input, select {
-      font-family: inherit;
-    }
-
-    button {
-      cursor: pointer;
-      border: none;
-      background: none;
-      color: inherit;
-    }
-
-    .hidden { display: none !important; }
-
-    .app-shell {
-      background: var(--bg-app);
-      min-height: 100vh;
-      max-width: 480px;
-      margin: 0 auto;
-      position: relative;
-      padding-bottom: 96px;
-      box-shadow: 0 0 60px rgba(0, 0, 0, 0.65);
-    }
-
-    .top-header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: rgba(15, 17, 21, 0.95);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      padding: calc(18px + env(safe-area-inset-top, 0px)) 20px 14px;
-      border-bottom: 1px solid #1D222D;
-    }
-
-    .top-header h1 {
-      margin: 0;
-      font-size: 21px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: #FFFFFF;
-    }
-
-    .detail-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 14px;
-    }
-
-    .detail-header-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
-      flex: 1;
-    }
-
-    .detail-header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .detail-header h2 {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 700;
-      color: #FFFFFF;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .icon-circle-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 999px;
-      background: var(--bg-card);
-      border: 1px solid #252B38;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #E5E7EB;
-      flex-shrink: 0;
-      transition: transform 0.12s ease, border-color 0.15s ease, color 0.15s ease;
-    }
-
-    .icon-circle-btn:active { transform: scale(0.94); }
-    .icon-circle-btn.danger:hover { color: var(--rose-light); border-color: var(--rose-border); }
-    .icon-circle-btn.edit:hover { color: var(--emerald-light); border-color: var(--emerald-border); }
-
-    .main-pad {
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .stat-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-
-    .filter-pill {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 9px 10px;
-      border-radius: 999px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      font-size: 12px;
-      font-weight: 500;
-      color: #E5E7EB;
-      transition: background 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .filter-pill.selected {
-      background: #1D2430;
-      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.7);
-    }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 999px;
-      flex-shrink: 0;
-    }
-    .dot-emerald { background: var(--emerald-light); }
-    .dot-amber { background: var(--amber-light); }
-    .dot-rose { background: var(--rose); }
-
-    .count-emerald { font-weight: 700; color: var(--emerald-light); }
-    .count-amber { font-weight: 700; color: var(--amber-light); }
-    .count-rose { font-weight: 700; color: var(--rose-light); }
-
-    .search-wrap { position: relative; }
-
-    .search-icon {
-      position: absolute;
-      left: 14px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 16px;
-      height: 16px;
-      color: var(--text-muted);
-      pointer-events: none;
-    }
-
-    .input-dark {
-      width: 100%;
-      background: var(--bg-input);
-      border: 1px solid var(--border-input);
-      color: var(--text-main);
-      border-radius: 12px;
-      padding: 12px 14px;
-      font-size: 14px;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .input-dark:focus {
-      outline: none;
-      border-color: var(--emerald);
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
-    }
-
-    .search-input {
-      padding-left: 40px;
-      padding-right: 38px;
-    }
-
-    .clear-search-btn {
-      position: absolute;
-      right: 10px;
-      top: 50%;
-      transform: translateY(-50%);
-      padding: 4px;
-      color: var(--text-muted);
-    }
-
-    input[type="date"]::-webkit-calendar-picker-indicator {
-      filter: invert(0.8);
-      cursor: pointer;
-    }
-
-    .phone-row {
-      display: grid;
-      grid-template-columns: 118px 1fr;
-      gap: 8px;
-    }
-
-    .select-dark {
-      width: 100%;
-      background: var(--bg-input);
-      border: 1px solid var(--border-input);
-      color: var(--text-main);
-      border-radius: 12px;
-      padding: 12px 10px;
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    .select-dark:focus {
-      outline: none;
-      border-color: var(--emerald);
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
-    }
-
-    .filter-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12px;
-      color: var(--text-muted);
-      padding: 0 4px;
-    }
-
-    .link-emerald {
-      color: var(--emerald-light);
-      font-weight: 600;
-      font-size: 12px;
-    }
-
-    .members-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-    }
-
-    .member-card {
-      padding: 13px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      transition: background 0.15s ease;
-    }
-
-    .member-row-main {
-      width: 100%;
-      text-align: left;
-      padding: 0;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .member-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
-      flex: 1;
-    }
-
-    .avatar {
-      width: 44px;
-      height: 44px;
-      border-radius: 999px;
-      font-weight: 700;
-      font-size: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .avatar-emerald { background: var(--emerald-bg); color: var(--emerald-light); }
-    .avatar-amber { background: var(--amber-bg); color: var(--amber-light); }
-    .avatar-rose { background: var(--rose-bg); color: var(--rose-light); }
-    .avatar-gray { background: rgba(107, 114, 128, 0.22); color: #D1D5DB; }
-
-    .member-text { min-width: 0; }
-
-    .member-name {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 600;
-      color: #FFFFFF;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .member-sub {
-      margin: 3px 0 0;
-      font-size: 12px;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .badge {
-      padding: 5px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      flex-shrink: 0;
-      white-space: nowrap;
-    }
-
-    .badge-emerald { background: var(--emerald-bg); color: var(--emerald-light); border: 1px solid var(--emerald-border); }
-    .badge-amber { background: var(--amber-bg); color: var(--amber-light); border: 1px solid var(--amber-border); }
-    .badge-rose { background: var(--rose-bg); color: var(--rose-light); border: 1px solid var(--rose-border); }
-    .badge-sky { background: var(--sky-bg); color: var(--sky-light); border: 1px solid var(--sky-border); }
-    .badge-gray { background: rgba(107, 114, 128, 0.18); color: #9CA3AF; border: 1px solid rgba(107, 114, 128, 0.28); }
-
-    .member-remind-strip {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding-top: 9px;
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
-    }
-
-    .remind-hint {
-      font-size: 11px;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .btn-wa-mini {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: var(--wa-bg);
-      border: 1px solid var(--wa-border);
-      color: #4ADE80;
-      font-size: 12px;
-      font-weight: 600;
-      flex-shrink: 0;
-      transition: transform 0.12s ease, background 0.15s ease;
-    }
-
-    .btn-wa-mini:active { transform: scale(0.95); }
-
-    .empty-card {
-      padding: 36px 20px;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .empty-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 14px;
-      background: var(--emerald-bg);
-      color: var(--emerald-light);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 4px;
-    }
-
-    .empty-title {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 600;
-      color: #E5E7EB;
-    }
-
-    .empty-sub {
-      margin: 0;
-      font-size: 12px;
-      color: var(--text-dim);
-      max-width: 260px;
-      line-height: 1.5;
-    }
-
-    .fab {
-      position: fixed;
-      bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-      right: max(20px, calc(50% - 220px));
-      z-index: 30;
-      width: 56px;
-      height: 56px;
-      border-radius: 999px;
-      background: var(--emerald);
-      color: #FFFFFF;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 8px 24px rgba(16, 185, 129, 0.38);
-      transition: transform 0.14s ease, background 0.15s ease;
-    }
-
-    .fab:active { transform: scale(0.93); }
-
-    .hero-card {
-      padding: 18px 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .hero-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-    }
-
-    .countdown-big {
-      font-size: 30px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      color: #FFFFFF;
-      line-height: 1.15;
-    }
-
-    .valid-sub {
-      margin: 4px 0 0;
-      font-size: 13px;
-      color: var(--text-muted);
-    }
-
-    .progress-track {
-      width: 100%;
-      height: 8px;
-      background: #232936;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .progress-fill {
-      height: 100%;
-      border-radius: 999px;
-      transition: width 0.3s ease;
-    }
-
-    .contact-pills {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      padding-top: 10px;
-      border-top: 1px solid rgba(255, 255, 255, 0.07);
-    }
-
-    .contact-line {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-size: 12.5px;
-      color: #D1D5DB;
-    }
-
-    .contact-line-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-
-    .contact-line-left span {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .copy-mini-btn {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--emerald-light);
-      padding: 3px 8px;
-      border-radius: 6px;
-      background: rgba(16, 185, 129, 0.1);
-      flex-shrink: 0;
-    }
-
-    .action-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .btn-primary {
-      width: 100%;
-      padding: 14px 16px;
-      border-radius: 13px;
-      background: var(--emerald);
-      color: #052014;
-      font-weight: 700;
-      font-size: 15px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.22);
-      transition: transform 0.12s ease, background 0.15s ease;
-    }
-
-    .btn-primary:active { transform: scale(0.985); }
-
-    .btn-whatsapp {
-      width: 100%;
-      padding: 13px 16px;
-      border-radius: 13px;
-      background: var(--wa-bg);
-      border: 1px solid var(--wa-border);
-      color: #4ADE80;
-      font-weight: 700;
-      font-size: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: transform 0.12s ease, background 0.15s ease;
-    }
-
-    .btn-whatsapp:active { transform: scale(0.985); }
-
-    .section-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 4px;
-    }
-
-    .section-head h3 {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 700;
-      color: #FFFFFF;
-    }
-
-    .section-count {
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .history-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .history-card {
-      padding: 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .history-meta {
-      min-width: 0;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .history-tag-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .mini-tag {
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-    }
-
-    .history-range {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 700;
-      color: #FFFFFF;
-    }
-
-    .history-range .arrow {
-      color: var(--emerald-light);
-      margin: 0 2px;
-    }
-
-    .history-paid {
-      margin: 0;
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .del-icon-btn {
-      color: var(--text-dim);
-      padding: 4px;
-      margin: -4px;
-      display: inline-flex;
-      align-items: center;
-    }
-
-    .del-icon-btn:hover { color: var(--rose-light); }
-
-    .receipt-thumb-btn {
-      position: relative;
-      width: 64px;
-      height: 64px;
-      border-radius: 12px;
-      overflow: hidden;
-      border: 1px solid #2B3342;
-      background: #FFFFFF;
-      flex-shrink: 0;
-      padding: 0;
-    }
-
-    .receipt-thumb-btn img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .zoom-badge {
-      position: absolute;
-      right: 4px;
-      bottom: 4px;
-      width: 22px;
-      height: 22px;
-      border-radius: 999px;
-      background: rgba(0, 0, 0, 0.72);
-      color: #FFFFFF;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .no-photo-box {
-      width: 64px;
-      height: 64px;
-      border-radius: 12px;
-      border: 1px dashed #2A3140;
-      background: #12161E;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      color: var(--text-dim);
-      font-size: 9px;
-      gap: 2px;
-      flex-shrink: 0;
-    }
-
-    .backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 40;
-      background: rgba(5, 7, 10, 0.75);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-    }
-
-    .backdrop-center {
-      align-items: center;
-      padding: 20px;
-      z-index: 50;
-    }
-
-    .sheet {
-      width: 100%;
-      max-width: 480px;
-      max-height: 92vh;
-      overflow-y: auto;
-      background: var(--bg-card);
-      border-top: 1px solid #2A3140;
-      border-top-left-radius: 24px;
-      border-top-right-radius: 24px;
-      padding: 16px 20px calc(28px + env(safe-area-inset-bottom, 0px));
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    @keyframes slideUp {
-      from { transform: translateY(32px); opacity: 0.4; }
-      to { transform: translateY(0); opacity: 1; }
-    }
-
-    .sheet-handle {
-      width: 40px;
-      height: 4px;
-      border-radius: 999px;
-      background: rgba(156, 163, 175, 0.45);
-      margin: -4px auto 0;
-    }
-
-    .sheet-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .sheet-head h3 {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 700;
-      color: #FFFFFF;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .close-btn {
-      width: 32px;
-      height: 32px;
-      border-radius: 999px;
-      background: #222834;
-      color: #D1D5DB;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .form-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .field-label {
-      display: block;
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-muted);
-      margin-bottom: 6px;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .upload-zone {
-      border: 1px dashed #343D4F;
-      background: #12161E;
-      border-radius: 16px;
-      padding: 14px;
-      cursor: pointer;
-    }
-
-    .upload-empty {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      padding: 6px 0;
-    }
-
-    .upload-icon-box {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      background: var(--emerald-bg);
-      color: var(--emerald-light);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .upload-preview {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .upload-preview-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
-    }
-
-    .upload-preview-img {
-      width: 48px;
-      height: 48px;
-      border-radius: 10px;
-      object-fit: cover;
-      border: 1px solid #2A3140;
-      background: #FFFFFF;
-      flex-shrink: 0;
-    }
-
-    .replace-btn {
-      padding: 6px 12px;
-      border-radius: 8px;
-      background: #222834;
-      font-size: 12px;
-      font-weight: 500;
-      color: #E5E7EB;
-      flex-shrink: 0;
-    }
-
-    .stack-banner {
-      border-radius: 12px;
-      background: var(--emerald-bg);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      padding: 10px 12px;
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      font-size: 12px;
-      color: #6EE7B7;
-      line-height: 1.45;
-    }
-
-    .chips-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
-    }
-
-    .duration-chip {
-      padding: 8px 4px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      border: 1px solid #2A3140;
-      background: var(--bg-input);
-      color: #D1D5DB;
-      text-align: center;
-    }
-
-    .duration-chip.active {
-      border-color: var(--emerald);
-      background: var(--emerald);
-      color: #052014;
-    }
-
-    .error-text {
-      margin: 0;
-      font-size: 12px;
-      color: var(--rose-light);
-      font-weight: 500;
-    }
-
-    .lightbox {
-      position: fixed;
-      inset: 0;
-      z-index: 55;
-      background: rgba(0, 0, 0, 0.93);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
-    .lightbox-top {
-      width: 100%;
-      max-width: 440px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 12px;
-    }
-
-    .lightbox-box {
-      width: 100%;
-      max-width: 440px;
-      max-height: 78vh;
-      overflow: auto;
-      border-radius: 16px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      background: #12161E;
-      padding: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .lightbox-box img {
-      max-width: 100%;
-      height: auto;
-      border-radius: 10px;
-      display: block;
-    }
-
-    .confirm-box {
-      width: 100%;
-      max-width: 340px;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .confirm-box h3 { margin: 0; font-size: 16px; font-weight: 700; color: #FFFFFF; }
-    .confirm-box p { margin: 0; font-size: 13px; color: var(--text-muted); line-height: 1.5; }
-
-    .btn-secondary {
-      padding: 11px;
-      border-radius: 12px;
-      background: #222834;
-      color: #E5E7EB;
-      font-size: 14px;
-      font-weight: 600;
-    }
-
-    .btn-danger {
-      padding: 11px;
-      border-radius: 12px;
-      background: var(--rose);
-      color: #FFFFFF;
-      font-size: 14px;
-      font-weight: 600;
-    }
-
-    .toast {
-      position: fixed;
-      bottom: calc(92px + env(safe-area-inset-bottom, 0px));
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 60;
-      padding: 10px 16px;
-      border-radius: 999px;
-      background: #1F2532;
-      border: 1px solid rgba(16, 185, 129, 0.45);
-      color: #6EE7B7;
-      font-size: 12px;
-      font-weight: 600;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
-      white-space: nowrap;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#060a1f">
+<title>Cockroach Library Payment</title>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#060a1f;
+    --bg-grad:radial-gradient(680px 440px at 50% -90px,#1a2661 0%,#060a1f 62%);
+    --surface:#0f1638;
+    --surface-2:#16204f;
+    --nav-bg:rgba(9,14,38,0.94);
+    --line:rgba(255,255,255,0.09);
+    --line-strong:rgba(255,201,77,0.4);
+    --text:#f5f7ff;
+    --muted:#9aa5cc;
+    --accent:#ffc94d;
+    --accent-ink:#1a1200;
+    --green:#34d399;
+    --green-bg:rgba(52,211,153,0.16);
+    --red:#f87171;
+    --red-bg:rgba(248,113,113,0.14);
+    --amber:#fbbf24;
+    --amber-bg:rgba(251,191,36,0.16);
+    --blue:#60a5fa;
+    --blue-bg:rgba(96,165,250,0.15);
+    --shadow:0 14px 36px rgba(0,0,0,0.36);
+    --scrim:rgba(6,10,31,0.8);
+  }
+
+  html,body{margin:0;padding:0;height:100%;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+  body{min-height:100dvh;display:flex;justify-content:center;background:var(--bg-grad);overflow-x:hidden;position:relative}
+
+  .app-shell{position:relative;z-index:1;width:100%;max-width:500px;min-height:100dvh;display:flex;flex-direction:column}
+  @media(min-width:600px){
+    body{padding:14px 12px}
+    .app-shell{min-height:calc(100dvh - 28px);max-height:calc(100dvh - 28px);border-radius:28px;border:1px solid var(--line);background:var(--bg-grad);box-shadow:0 28px 80px rgba(0,0,0,0.45);overflow:hidden}
+  }
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top,0px)) 18px 12px;border-bottom:1px solid var(--line);flex:0 0 auto;background:var(--nav-bg);backdrop-filter:blur(12px)}
+  .topbar-title{font-size:19px;font-weight:800;letter-spacing:-0.015em;margin:0}
+  .topbar-sub{font-size:11px;color:var(--muted);margin-top:2px;font-weight:500}
+  .sync-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--green-bg);color:var(--green);font-size:11px;font-weight:700;border:1px solid rgba(52,211,153,0.3);cursor:pointer;white-space:nowrap}
+  .sync-pill.offline{background:var(--amber-bg);color:var(--amber);border-color:rgba(251,191,36,0.35)}
+  .sync-dot{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+
+  .scroll-area{flex:1 1 auto;overflow-y:auto;padding:14px 16px calc(86px + env(safe-area-inset-bottom,0px));scroll-behavior:smooth}
+  .scroll-area::-webkit-scrollbar{width:4px}
+  .scroll-area::-webkit-scrollbar-thumb{background:var(--line);border-radius:999px}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .hero-card{background:linear-gradient(155deg,var(--surface-2),var(--surface));border:1px solid var(--line-strong)}
+  .hero-label{font-size:12px;color:var(--muted);font-weight:600;display:flex;justify-content:space-between;align-items:center}
+  .hero-amount{font-size:40px;font-weight:800;letter-spacing:-0.02em;color:var(--accent);margin:6px 0 4px;line-height:1.05}
+  .hero-meta{font-size:12.5px;color:var(--muted)}
+
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .stat-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;cursor:pointer;text-align:left;width:100%;color:inherit;transition:transform .12s,border-color .15s;font-family:inherit}
+  .stat-card:hover{border-color:var(--line-strong)}
+  .stat-card:active{transform:scale(0.98)}
+  .stat-k{font-size:12px;color:var(--muted);font-weight:600}
+  .stat-v{font-size:28px;font-weight:800;margin-top:6px;line-height:1}
+  .stat-v.amber{color:var(--amber)}.stat-v.green{color:var(--green)}.stat-v.red{color:var(--red)}
+
+  .section-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;gap:8px}
+  .section-head h3{font-size:15px;font-weight:700;margin:0}
+  .link-btn{background:none;border:0;color:var(--accent);font-size:12px;font-weight:700;cursor:pointer;padding:4px 7px;border-radius:8px;font-family:inherit}
+  .link-btn:hover{background:var(--surface-2)}
+
+  .bar-chart{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-items:end;height:132px;padding:12px 6px 0}
+  .bar-col{display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;gap:6px}
+  .bar-val{font-size:11px;font-weight:700;color:var(--muted)}
+  .bar-track{width:100%;max-width:46px;height:86px;border-radius:10px;background:rgba(128,128,128,0.12);display:flex;align-items:flex-end;overflow:hidden}
+  .bar-fill{width:100%;border-radius:10px;background:var(--muted);opacity:0.42;transition:height .35s ease}
+  .bar-fill.active{background:var(--accent);opacity:1;box-shadow:0 0 16px rgba(255,201,77,0.28)}
+  .bar-lbl{font-size:11.5px;color:var(--muted);font-weight:600}
+
+  .list-row{display:flex;align-items:center;gap:11px;padding:11px 0;border-top:1px solid var(--line)}
+  .list-row:first-of-type{border-top:0;padding-top:2px}
+  .check-circle{width:34px;height:34px;border-radius:50%;background:var(--green-bg);color:var(--green);display:grid;place-items:center;flex:0 0 auto;font-weight:800;font-size:15px}
+  .row-main{flex:1 1 auto;min-width:0}
+  .row-title{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row-sub{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+  .row-right{text-align:right;flex:0 0 auto}
+  .row-amt{font-size:13.5px;font-weight:800;color:var(--accent)}
+  .row-tag{display:inline-block;font-size:10px;font-weight:800;color:var(--green);background:var(--green-bg);padding:2px 7px;border-radius:999px;margin-top:2px}
+
+  .segmented{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:12px}
+  .seg-btn{border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:700;padding:10px 8px;border-radius:10px;cursor:pointer;font-family:inherit;transition:background .15s,color .15s}
+  .seg-btn.on{background:var(--surface-2);color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,0.2)}
+
+  .pill{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:0.04em;white-space:nowrap}
+  .pill.active{background:var(--green-bg);color:var(--green)}
+  .pill.expiring{background:var(--amber-bg);color:var(--amber)}
+  .pill.expired,.pill.dup{background:var(--red-bg);color:var(--red)}
+  .pill.pending{background:var(--amber-bg);color:var(--amber)}
+  .pill.match{background:var(--blue-bg);color:var(--blue)}
+  .pill.newm{background:rgba(167,139,250,0.18);color:#c4b5fd}
+  .pill.none{background:rgba(148,163,184,0.16);color:var(--muted)}
+
+  .req-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .req-name{font-size:17px;font-weight:800;margin:0}
+  .req-email-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:5px 0 8px}
+  .req-email{font-size:12.5px;color:var(--muted);word-break:break-all}
+  .req-meta{font-size:13px;font-weight:600;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .ext-arrow{color:var(--accent);font-weight:800}
+
+  .proof-box{background:rgba(0,0,0,0.18);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:12px}
+  .proof-thumb{width:152px;max-height:170px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.2);cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,0.28);background:#fff;display:grid;place-items:center}
+  .proof-thumb img,.proof-thumb svg{display:block;width:100%;height:auto;max-height:170px;object-fit:cover}
+  .proof-hint{font-size:11px;color:var(--muted)}
+
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{border:0;border-radius:13px;padding:12px 14px;font-size:14px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;transition:transform .1s,opacity .15s}
+  .btn:active{transform:scale(0.98)}
+  .btn:disabled{opacity:0.55;cursor:not-allowed}
+  .btn-approve{flex:1.6;background:#34d399;color:#052e1f}
+  .btn-reject{flex:1;background:transparent;color:var(--red);border:1.5px solid rgba(248,113,113,0.45)}
+  .btn-accent{background:var(--accent);color:var(--accent-ink);width:100%}
+  .btn-ghost{background:var(--surface-2);color:var(--text);border:1px solid var(--line)}
+  .btn-wa{background:rgba(37,211,102,0.16);color:#25d366;border:1px solid rgba(37,211,102,0.35)}
+  .btn-sm{padding:8px 11px;font-size:12px;border-radius:10px}
+
+  .search-wrap{position:relative;margin-bottom:10px}
+  .search-wrap svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--muted)}
+  .search-input,.field-input,.field-select{width:100%;padding:12px 14px;border-radius:13px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:14px;outline:none;font-family:inherit}
+  .search-wrap .search-input{padding-left:40px}
+  .search-input:focus,.field-input:focus,.field-select:focus{border-color:var(--accent)}
+
+  .filter-pills{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;align-items:center}
+  .filter-pills::-webkit-scrollbar{display:none}
+  .f-pill{border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:7px 12px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit}
+  .f-pill.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+  .member-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 15px;margin-bottom:10px}
+  .member-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;cursor:pointer}
+  .member-name{font-size:15.5px;font-weight:800;margin:0}
+  .member-email{font-size:12px;color:var(--muted);margin-top:2px;word-break:break-all}
+  .member-valid{font-size:12.5px;color:var(--muted);margin-top:7px}
+  .member-valid b{color:var(--text)}
+  .member-expand{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+  .thumb-strip{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px}
+  .mini-proof{flex:0 0 88px;border-radius:9px;overflow:hidden;border:1px solid var(--line);background:var(--surface-2);cursor:pointer;text-align:center}
+  .mini-proof img,.mini-proof svg{display:block;width:100%;height:62px;object-fit:cover;background:#fff}
+  .mini-proof span{display:block;font-size:10.5px;font-weight:700;padding:4px 3px;color:var(--muted)}
+
+  .settings-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-top:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:var(--text);text-align:left;cursor:pointer;font-family:inherit}
+  .settings-row:first-of-type{border-top:0;padding-top:4px}
+  .s-title{font-size:14px;font-weight:700}
+  .s-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .chev{color:var(--muted);font-size:18px;font-weight:600}
+
+  .toggle{position:relative;width:44px;height:25px;border-radius:999px;background:rgba(128,128,128,0.3);border:0;cursor:pointer;flex:0 0 auto;transition:background .2s}
+  .toggle.on{background:var(--green)}
+  .toggle::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:transform .2s}
+  .toggle.on::after{transform:translateX(19px)}
+
+  .bottom-nav{position:absolute;left:0;right:0;bottom:0;height:calc(66px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:var(--nav-bg);backdrop-filter:blur(16px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:20}
+  @media(max-width:599px){.bottom-nav{position:fixed}}
+  .nav-btn{border:0;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:700;cursor:pointer;position:relative;font-family:inherit}
+  .nav-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .nav-btn.on{color:var(--accent)}
+  .nav-badge{position:absolute;top:6px;left:calc(50% + 7px);min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--amber);color:#1a1200;font-size:10.5px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.35)}
+
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.74);display:none;align-items:flex-end;justify-content:center;z-index:60;padding:12px}
+  @media(min-width:600px){.modal-backdrop{align-items:center}}
+  .modal-backdrop.open{display:flex}
+  .modal{width:100%;max-width:450px;max-height:88dvh;overflow-y:auto;background:var(--surface);border:1px solid var(--line-strong);border-radius:22px;padding:18px;box-shadow:0 24px 64px rgba(0,0,0,0.6)}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .modal-head h3{margin:0;font-size:17px;font-weight:800}
+  .icon-close{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--surface-2);color:var(--text);font-size:18px;cursor:pointer;display:grid;place-items:center}
+  .field-lbl{display:block;font-size:11.5px;font-weight:800;letter-spacing:0.06em;color:var(--muted);margin:12px 0 6px;text-transform:uppercase}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .chip-btn{border:1px solid var(--line);background:var(--surface-2);color:var(--text);padding:7px 12px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+  .chip-btn.on{border-color:var(--accent);color:var(--accent)}
+
+  .promo-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);margin-bottom:8px}
+  .qr-preview{width:154px;height:154px;border-radius:14px;background:#fff;padding:10px;margin:10px auto;display:grid;place-items:center;overflow:hidden}
+  .qr-preview img,.qr-preview svg{width:100%;height:100%;object-fit:contain}
+
+  .toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-16px);background:#0f2b22;color:#a7f3d0;border:1px solid rgba(52,211,153,0.45);padding:10px 16px;border-radius:12px;font-size:13px;font-weight:700;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:92vw;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,0.4)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.err{background:#2e1215;color:#fecaca;border-color:rgba(248,113,113,0.45)}
+
+  .empty{text-align:center;padding:28px 14px;color:var(--muted);font-size:13.5px;line-height:1.5}
+  .hidden{display:none!important}
+</style>
 </head>
 <body>
-  <div id="app" class="app-shell">
-    <!-- HOME VIEW -->
-    <div id="homeView">
-      <header class="top-header">
-        <h1>Cockroach Library Payment</h1>
-      </header>
 
-      <main class="main-pad">
-        <div id="statPills" class="stat-grid">
-          <button type="button" data-filter="active" class="filter-pill">
-            <span class="dot dot-emerald"></span>
-            <span>Active</span>
-            <span id="countActive" class="count-emerald">0</span>
-          </button>
-          <button type="button" data-filter="expiring" class="filter-pill">
-            <span class="dot dot-amber"></span>
-            <span>Expiring</span>
-            <span id="countExpiring" class="count-amber">0</span>
-          </button>
-          <button type="button" data-filter="expired" class="filter-pill">
-            <span class="dot dot-rose"></span>
-            <span>Expired</span>
-            <span id="countExpired" class="count-rose">0</span>
-          </button>
-        </div>
+<div class="app-shell">
+  <header class="topbar">
+    <div>
+      <h1 class="topbar-title" id="headerTitle">Cockroach Library Payment</h1>
+      <div class="topbar-sub" id="headerSub">Connecting to Firebase…</div>
+    </div>
+    <button type="button" class="sync-pill offline" id="syncPill" title="Cloud Sync Status">
+      <span class="sync-dot"></span><span id="syncText">Syncing</span>
+    </button>
+  </header>
 
-        <div class="search-wrap">
-          <svg class="search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <circle cx="11" cy="11" r="8"></circle>
-            <path d="M21 21l-4.35-4.35" stroke-linecap="round"></path>
-          </svg>
-          <input id="searchInput" type="text" placeholder="Search name, phone, or email..." autocomplete="off" class="input-dark search-input" />
-          <button id="clearSearchBtn" type="button" aria-label="Clear search" class="clear-search-btn hidden">
-            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"></path>
-            </svg>
-          </button>
-        </div>
+  <main class="scroll-area" id="mainView">
+    <section id="tab-dashboard"></section>
+    <section id="tab-members" class="hidden"></section>
+    <section id="tab-payments" class="hidden"></section>
+    <section id="tab-settings" class="hidden"></section>
+  </main>
 
-        <div id="activeFilterBar" class="filter-bar hidden">
-          <span id="activeFilterLabel">Showing filtered members</span>
-          <button id="resetFilterBtn" type="button" class="link-emerald">Show all</button>
-        </div>
+  <nav class="bottom-nav" aria-label="Bottom Navigation">
+    <button type="button" class="nav-btn on" data-tab="dashboard">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+      <span>Dashboard</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="members">
+      <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 11a3 3 0 1 0-1-5.8"/><path d="M17.5 14a5.5 5.5 0 0 1 4 5.3"/></svg>
+      <span>Members</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="payments">
+      <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18"/><path d="M7 15h4"/></svg>
+      <span>Payments</span>
+      <span class="nav-badge hidden" id="navPendingBadge">0</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="settings">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1Z"/></svg>
+      <span>Settings</span>
+    </button>
+  </nav>
+</div>
 
-        <div id="membersList" class="members-list"></div>
-      </main>
+<div class="modal-backdrop" id="modalBackdrop"><div class="modal" id="modalContent"></div></div>
+<div class="toast" id="toast"></div>
 
-      <button id="openAddMemberBtn" type="button" aria-label="Add new member" class="fab">
-        <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-          <path d="M12 5v14M5 12h14" stroke-linecap="round" stroke-linejoin="round"></path>
-        </svg>
+<script>
+"use strict";
+
+/* ==================== FIREBASE CONFIG (payment-5c97c) ==================== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDrPU4iJAt7_73r_R4r6FNs3mhdrLd3MUw",
+  authDomain: "payment-5c97c.firebaseapp.com",
+  projectId: "payment-5c97c",
+  storageBucket: "payment-5c97c.firebasestorage.app",
+  messagingSenderId: "893980796281",
+  appId: "1:893980796281:web:faab6b9717aae2f553fba8"
+};
+
+const CACHE_KEY = "cl_payment_v2_cache";
+const PREF_KEY  = "cl_payment_v2_prefs";
+const PLANS = [
+  { id:"1m", label:"1 Month",  months:1, price:99  },
+  { id:"3m", label:"3 Months", months:3, price:249 },
+  { id:"6m", label:"6 Months", months:6, price:449 }
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ==================== DATE HELPERS ==================== */
+function todayYMD(){
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+function parseYMD(ymd){
+  if(!ymd || !/^\d{4}-\d{2}-\d{2}/.test(ymd)) return null;
+  const [y,m,d] = ymd.slice(0,10).split("-").map(Number);
+  return new Date(y, m-1, d);
+}
+function toYMD(dt){
+  return dt.getFullYear() + "-" + String(dt.getMonth()+1).padStart(2,"0") + "-" + String(dt.getDate()).padStart(2,"0");
+}
+function addMonthsYMD(ymd, months){
+  const dt = parseYMD(ymd) || new Date();
+  dt.setMonth(dt.getMonth() + Number(months || 1));
+  return toYMD(dt);
+}
+function daysFromToday(ymd){
+  const dt = parseYMD(ymd); if(!dt) return null;
+  const t = parseYMD(todayYMD());
+  return Math.round((dt - t) / 86400000);
+}
+function fmtDate(ymd){
+  const dt = parseYMD(ymd); if(!dt) return "—";
+  const M = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  return dt.getDate() + " " + M[dt.getMonth()] + " " + dt.getFullYear();
+}
+function fmtShort(ymd){
+  const dt = parseYMD(ymd); if(!dt) return "—";
+  const M = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  return dt.getDate() + " " + M[dt.getMonth()];
+}
+function monthKey(ymd){ return (ymd && ymd.length >= 7) ? ymd.slice(0,7) : ""; }
+function monthLabel(ym){
+  if(!ym) return "";
+  const M = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  return M[Number(ym.slice(5,7)) - 1] || "";
+}
+function monthFull(ym){
+  if(!ym) return "";
+  const M = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  return (M[Number(ym.slice(5,7)) - 1] || "") + " " + ym.slice(0,4);
+}
+function lastNMonths(n){
+  const out = []; const d = new Date(); d.setDate(1);
+  for(let i = n-1; i >= 0; i--){
+    const x = new Date(d.getFullYear(), d.getMonth() - i, 1);
+    out.push(x.getFullYear() + "-" + String(x.getMonth()+1).padStart(2,"0"));
+  }
+  return out;
+}
+function normEmail(e){ return String(e || "").trim().toLowerCase(); }
+function uid(prefix){ return prefix + "_" + Date.now() + "_" + Math.random().toString(36).slice(2,7); }
+
+/* ==================== SHA-256 EMAIL HASH ==================== */
+async function sha256Hex(str){
+  const s = normEmail(str);
+  if(!s) return "";
+  try{
+    if(window.crypto && crypto.subtle){
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,"0")).join("");
+    }
+  }catch(e){}
+  // Lightweight fallback if crypto.subtle unavailable
+  let h = 2166136261;
+  for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return "fnv_" + (h >>> 0).toString(16);
+}
+
+/* ==================== IMAGE COMPRESSION (60–100 KB JPEG) ==================== */
+function compressImage(file, maxDim = 760, quality = 0.72){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("File read failed"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Invalid image"));
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if(w > maxDim || h > maxDim){
+          if(w >= h){ h = Math.round(h * maxDim / w); w = maxDim; }
+          else{ w = Math.round(w * maxDim / h); h = maxDim; }
+        }
+        const c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = c.toDataURL("image/jpeg", quality);
+        const sizeKB = Math.round((dataUrl.length * 0.75) / 1024);
+        resolve({ dataUrl, sizeKB, fileName: file.name || "receipt.jpg" });
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function demoQrSvg(){
+  return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+    <rect width="120" height="120" fill="#fff"/>
+    <rect x="8" y="8" width="30" height="30" rx="3" fill="none" stroke="#111" stroke-width="6"/><rect x="17" y="17" width="12" height="12" fill="#111"/>
+    <rect x="82" y="8" width="30" height="30" rx="3" fill="none" stroke="#111" stroke-width="6"/><rect x="91" y="17" width="12" height="12" fill="#111"/>
+    <rect x="8" y="82" width="30" height="30" rx="3" fill="none" stroke="#111" stroke-width="6"/><rect x="17" y="91" width="12" height="12" fill="#111"/>
+    <rect x="46" y="46" width="28" height="28" rx="4" fill="#ffc94d"/><text x="60" y="64" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" font-weight="900" fill="#111">UPI</text>
+    <rect x="46" y="10" width="8" height="16" fill="#111"/><rect x="62" y="12" width="10" height="8" fill="#111"/>
+    <rect x="10" y="48" width="16" height="8" fill="#111"/><rect x="84" y="48" width="18" height="8" fill="#111"/>
+    <rect x="48" y="86" width="14" height="18" fill="#111"/><rect x="74" y="84" width="28" height="10" fill="#111"/><rect x="82" y="100" width="20" height="10" fill="#111"/>
+  </svg>`;
+}
+function blankReceiptSvg(amount, name){
+  return `<svg viewBox="0 0 220 140" xmlns="http://www.w3.org/2000/svg">
+    <rect width="220" height="140" fill="#1e293b"/>
+    <text x="110" y="58" text-anchor="middle" font-family="system-ui,sans-serif" font-size="18" font-weight="800" fill="#cbd5e1">${amount ? "₹"+esc(amount) : "No Image"}</text>
+    <text x="110" y="82" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#94a3b8">${esc((name||"Payment Record").slice(0,24))}</text>
+  </svg>`;
+}
+
+/* ==================== APP STATE ==================== */
+let db = null;
+let cloudConnected = false;
+let membersMap = {};
+let paymentsMap = {};
+let pendingList = [];
+let portalSettings = {
+  upiId: "cockroachlibrary@upi",
+  qrDataUrl: "",
+  backupWhatsapp: "+91 98640 77630",
+  promos: [
+    { code:"WELCOME10", label:"10% OFF (Once per email)", type:"percent", value:10, active:true },
+    { code:"COMEBACK",  label:"2 Months for ₹99 (Expired >10d)", type:"fixed", value:99, months:2, active:true }
+  ]
+};
+let prefs = loadPrefs();
+let activeTab = "dashboard";
+let paymentsSub = "pending";
+let memberFilter = "all";
+let memberSearch = "";
+let expandedMemberId = "";
+
+function loadPrefs(){
+  const def = { expiryAlerts:true, alertDaysBefore:3 };
+  try{ return Object.assign(def, JSON.parse(localStorage.getItem(PREF_KEY) || "{}")); }catch(e){ return def; }
+}
+function savePrefs(){
+  try{ localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); }catch(e){}
+}
+function saveLocalCache(){
+  try{
+    localStorage.setItem(CACHE_KEY, JSON.stringify({
+      membersMap, paymentsMap, pendingList, portalSettings, savedAt: Date.now()
+    }));
+  }catch(e){}
+  saveCapacitorBackup();
+}
+function loadLocalCache(){
+  try{
+    const raw = localStorage.getItem(CACHE_KEY);
+    if(!raw) return false;
+    const c = JSON.parse(raw);
+    if(c.membersMap) membersMap = c.membersMap;
+    if(c.paymentsMap) paymentsMap = c.paymentsMap;
+    if(Array.isArray(c.pendingList)) pendingList = c.pendingList;
+    if(c.portalSettings) portalSettings = Object.assign(portalSettings, c.portalSettings);
+    return true;
+  }catch(e){ return false; }
+}
+
+/* ==================== CAPACITOR NATIVE HOOKS ==================== */
+function isNative(){
+  return !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform());
+}
+async function saveCapacitorBackup(){
+  if(!isNative()) return;
+  try{
+    const fs = window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
+    if(!fs) return;
+    await fs.writeFile({
+      path: "CockroachLibraryPayment/backup.json",
+      data: JSON.stringify({ members: getMembersArray(), portalSettings, updatedAt: new Date().toISOString() }),
+      directory: "DOCUMENTS",
+      encoding: "utf8",
+      recursive: true
+    });
+  }catch(e){}
+}
+async function scheduleExpiryNotifications(){
+  if(!isNative() || !prefs.expiryAlerts) return;
+  try{
+    const LN = window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+    if(!LN) return;
+    const perm = await LN.requestPermissions();
+    if(perm.display !== "granted") return;
+    const existing = await LN.getPending();
+    if(existing && existing.notifications && existing.notifications.length){
+      await LN.cancel({ notifications: existing.notifications.map(n => ({ id: n.id })) });
+    }
+    const members = getMembersArray();
+    const notifications = [];
+    let nid = 100;
+    for(const m of members){
+      const st = computeStatus(m);
+      if(!st.latestEnd) continue;
+      const fireDt = parseYMD(st.latestEnd);
+      fireDt.setDate(fireDt.getDate() - prefs.alertDaysBefore);
+      fireDt.setHours(9, 0, 0, 0);
+      if(fireDt.getTime() > Date.now()){
+        notifications.push({
+          id: nid++,
+          title: "Plan Expiring Soon",
+          body: `${m.name} (${m.email || "no email"}) expires on ${fmtDate(st.latestEnd)}`,
+          schedule: { at: fireDt }
+        });
+      }
+      if(notifications.length >= 40) break;
+    }
+    if(notifications.length) await LN.schedule({ notifications });
+  }catch(e){}
+}
+
+/* ==================== DATA DERIVATION ==================== */
+function getMembersArray(){
+  const byMem = {};
+  Object.values(paymentsMap).forEach(p => {
+    if(!byMem[p.memberId]) byMem[p.memberId] = [];
+    byMem[p.memberId].push(p);
+  });
+  return Object.values(membersMap).map(m => {
+    const payments = (byMem[m.id] || []).slice().sort((a,b) => (b.paidOn || b.endDate || "").localeCompare(a.paidOn || a.endDate || ""));
+    return Object.assign({}, m, { payments });
+  }).sort((a,b) => String(a.name||"").localeCompare(String(b.name||"")));
+}
+function computeStatus(m){
+  const today = todayYMD();
+  const payments = m.payments || [];
+  if(!payments.length){
+    return { key:"none", label:"NO PLAN", days:null, text:"No payments", latestEnd:null, earliestActiveStart:null, queuedCount:0, latestPlan:"" };
+  }
+  let latestEnd = payments[0].endDate || "";
+  let latestPlan = payments[0].plan || "";
+  let earliestActiveStart = null;
+  let queuedCount = 0;
+  for(const p of payments){
+    if((p.endDate || "") >= latestEnd){ latestEnd = p.endDate || ""; latestPlan = p.plan || latestPlan; }
+    if((p.startDate || "") > today) queuedCount++;
+    if((p.startDate || "") <= today && (p.endDate || "") >= today){
+      if(!earliestActiveStart || p.startDate < earliestActiveStart) earliestActiveStart = p.startDate;
+    }
+  }
+  const d = daysFromToday(latestEnd);
+  if(d === null) return { key:"none", label:"NO PLAN", days:null, text:"—", latestEnd, earliestActiveStart, queuedCount, latestPlan };
+  if(d < 0) return { key:"expired", label:"EXPIRED", days:d, text:`Expired ${Math.abs(d)}d ago`, latestEnd, earliestActiveStart, queuedCount, latestPlan };
+  if(d <= prefs.alertDaysBefore) return { key:"expiring", label:"EXPIRING", days:d, text: d===0 ? "Ends Today" : `${d}d Left`, latestEnd, earliestActiveStart, queuedCount, latestPlan };
+  return { key:"active", label:"ACTIVE", days:d, text:`${d}d Left`, latestEnd, earliestActiveStart, queuedCount, latestPlan };
+}
+function findMemberByEmail(email){
+  const k = normEmail(email); if(!k) return null;
+  return getMembersArray().find(m => normEmail(m.email) === k) || null;
+}
+function calcExtension(member, months){
+  const today = todayYMD();
+  const st = member ? computeStatus(member) : null;
+  const base = (st && st.latestEnd && st.latestEnd >= today) ? st.latestEnd : today;
+  return { startDate: base, endDate: addMonthsYMD(base, months) };
+}
+function isDuplicateUtr(utr){
+  const u = String(utr || "").trim();
+  if(!u) return false;
+  return Object.values(paymentsMap).some(p => String(p.utr || "").trim() === u);
+}
+function inferAmount(p){
+  if(p.amount != null && !isNaN(Number(p.amount))) return Number(p.amount);
+  const s = parseYMD(p.startDate), e = parseYMD(p.endDate);
+  if(!s || !e) return 99;
+  const months = Math.max(1, Math.round((e - s) / (86400000 * 30)));
+  if(months >= 5) return 449;
+  if(months >= 3) return 249;
+  return 99;
+}
+
+/* ==================== FIREBASE INIT & SYNC ==================== */
+function setSyncUi(connected, text){
+  cloudConnected = connected;
+  const pill = $("syncPill");
+  pill.classList.toggle("offline", !connected);
+  $("syncText").textContent = text;
+}
+function initFirebase(){
+  if(typeof firebase === "undefined"){
+    setSyncUi(false, "Offline");
+    return;
+  }
+  try{
+    if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    db = firebase.firestore();
+    setSyncUi(true, "Live");
+
+    db.collection("members").onSnapshot(snap => {
+      const next = {};
+      snap.forEach(doc => { next[doc.id] = Object.assign({ id: doc.id }, doc.data()); });
+      membersMap = next;
+      saveLocalCache();
+      renderAll();
+      scheduleExpiryNotifications();
+    }, () => setSyncUi(false, "Local"));
+
+    db.collection("payments").onSnapshot(snap => {
+      const next = {};
+      snap.forEach(doc => { next[doc.id] = Object.assign({ id: doc.id }, doc.data()); });
+      paymentsMap = next;
+      saveLocalCache();
+      renderAll();
+      scheduleExpiryNotifications();
+    }, () => setSyncUi(false, "Local"));
+
+    db.collection("renewal_requests").onSnapshot(snap => {
+      const list = [];
+      snap.forEach(doc => {
+        const d = doc.data();
+        if(d.status === "pending") list.push(Object.assign({ id: doc.id }, d));
+      });
+      list.sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+      pendingList = list;
+      saveLocalCache();
+      renderAll();
+    }, () => {});
+
+    db.collection("portal_settings").doc("main").onSnapshot(doc => {
+      if(doc.exists){
+        portalSettings = Object.assign(portalSettings, doc.data());
+        saveLocalCache();
+        if(activeTab === "settings") renderSettings();
+      }
+    }, () => {});
+  }catch(e){
+    setSyncUi(false, "Local");
+  }
+}
+
+async function syncPublicMembership(member){
+  if(!db || !member || !member.id) return;
+  const full = getMembersArray().find(x => x.id === member.id) || Object.assign({ payments:[] }, member);
+  const st = computeStatus(full);
+  const nm = String(full.name || "Unnamed").trim();
+  const emailHash = await sha256Hex(full.email || "");
+  try{
+    await db.collection("public_memberships").doc(full.id).set({
+      name: nm,
+      nameKey: nm.toLowerCase().replace(/\s+/g," ").trim(),
+      emailHash,
+      latestEnd: st.latestEnd || "",
+      earliestActiveStart: st.earliestActiveStart || "",
+      queuedCount: Number(st.queuedCount) || 0,
+      planLabel: st.latestPlan || "",
+      hasPayments: (full.payments || []).length > 0,
+      usedPromos: Array.isArray(full.usedPromos) ? full.usedPromos : [],
+      updatedAt: new Date().toISOString()
+    }, { merge: true });
+  }catch(e){}
+}
+
+async function saveMemberRecord(m){
+  membersMap[m.id] = m;
+  saveLocalCache();
+  renderAll();
+  if(db){
+    try{
+      await db.collection("members").doc(m.id).set(m, { merge: true });
+      await syncPublicMembership(m);
+    }catch(e){ toast("Saved locally (cloud offline)", true); }
+  }
+}
+async function deleteMemberRecord(id){
+  const m = membersMap[id];
+  delete membersMap[id];
+  Object.keys(paymentsMap).forEach(pid => {
+    if(paymentsMap[pid].memberId === id) delete paymentsMap[pid];
+  });
+  saveLocalCache(); renderAll();
+  if(db && m){
+    try{
+      const batch = db.batch();
+      batch.delete(db.collection("members").doc(id));
+      batch.delete(db.collection("public_memberships").doc(id));
+      Object.values(paymentsMap).filter(p => p.memberId === id).forEach(p => {
+        batch.delete(db.collection("payments").doc(p.id));
+      });
+      await batch.commit();
+    }catch(e){}
+  }
+}
+async function savePaymentRecord(p, member){
+  paymentsMap[p.id] = p;
+  saveLocalCache();
+  renderAll();
+  if(db){
+    try{
+      await db.collection("payments").doc(p.id).set(p);
+      if(member) await syncPublicMembership(member);
+    }catch(e){ toast("Saved locally (cloud offline)", true); }
+  }
+}
+async function savePortalSettings(){
+  saveLocalCache();
+  if(db){
+    try{
+      await db.collection("portal_settings").doc("main").set(
+        Object.assign({}, portalSettings, { updatedAt: new Date().toISOString() }),
+        { merge: true }
+      );
+      toast("Synced to website portal!");
+    }catch(e){ toast("Saved locally — check Firestore rules", true); }
+  }else{
+    toast("Saved locally (offline)");
+  }
+}
+
+/* ==================== UI HELPERS ==================== */
+let toastTimer = null;
+function toast(msg, isErr){
+  const el = $("toast");
+  el.textContent = msg;
+  el.className = "toast show" + (isErr ? " err" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2700);
+}
+function openModal(html){ $("modalContent").innerHTML = html; $("modalBackdrop").classList.add("open"); }
+function closeModal(){ $("modalBackdrop").classList.remove("open"); }
+$("modalBackdrop").addEventListener("click", e => { if(e.target === $("modalBackdrop")) closeModal(); });
+
+function switchTab(tab){
+  activeTab = tab;
+  ["dashboard","members","payments","settings"].forEach(t => $("tab-" + t).classList.toggle("hidden", t !== tab));
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  renderAll();
+  $("mainView").scrollTop = 0;
+}
+
+function renderAll(){
+  const count = Object.keys(membersMap).length;
+  const titles = {
+    dashboard: ["Cockroach Library Payment", `${monthFull(todayYMD().slice(0,7))} • Live Cloud Sync`],
+    members:   ["Members", `${count} total • Unique email matching`],
+    payments:  ["Payments", `${pendingList.length} pending verification`],
+    settings:  ["Settings", "Syncs live to renewal website"]
+  };
+  $("headerTitle").textContent = titles[activeTab][0];
+  $("headerSub").textContent = titles[activeTab][1];
+
+  const badge = $("navPendingBadge");
+  badge.textContent = pendingList.length;
+  badge.classList.toggle("hidden", pendingList.length === 0);
+
+  if(activeTab === "dashboard") renderDashboard();
+  if(activeTab === "members") renderMembers();
+  if(activeTab === "payments") renderPayments();
+  if(activeTab === "settings") renderSettings();
+}
+
+/* ==================== TAB 1: DASHBOARD ==================== */
+function renderDashboard(){
+  const members = getMembersArray();
+  const allPayments = Object.values(paymentsMap);
+  const curYM = todayYMD().slice(0,7);
+  const last4 = lastNMonths(4);
+  const totals = {};
+  last4.forEach(ym => totals[ym] = 0);
+
+  let curCount = 0;
+  allPayments.forEach(p => {
+    const ym = monthKey(p.paidOn || p.startDate);
+    const amt = inferAmount(p);
+    if(ym in totals) totals[ym] += amt;
+    if(ym === curYM) curCount++;
+  });
+  const expiringCount = members.filter(m => computeStatus(m).key === "expiring").length;
+  const maxVal = Math.max(...last4.map(ym => totals[ym]), 100);
+  const recent = allPayments.slice().sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 5);
+
+  $("tab-dashboard").innerHTML = `
+    <div class="card hero-card">
+      <div class="hero-label"><span>Collected This Month</span><span>${monthFull(curYM)}</span></div>
+      <div class="hero-amount">₹${totals[curYM].toLocaleString("en-IN")}</div>
+      <div class="hero-meta">${curCount} approved payment${curCount===1?"":"s"} • ${members.length} total members</div>
+    </div>
+
+    <div class="grid-2">
+      <button type="button" class="stat-card" id="goPendingCard">
+        <div class="stat-k">Pending Verify</div>
+        <div class="stat-v ${pendingList.length?"amber":"green"}">${pendingList.length}</div>
+      </button>
+      <button type="button" class="stat-card" id="goExpiringCard">
+        <div class="stat-k">Expiring Soon</div>
+        <div class="stat-v ${expiringCount?"amber":"green"}">${expiringCount}</div>
       </button>
     </div>
 
-    <!-- MEMBER DETAIL VIEW -->
-    <div id="detailView" class="hidden">
-      <header class="top-header detail-header">
-        <div class="detail-header-left">
-          <button id="backToHomeBtn" type="button" aria-label="Back to members" class="icon-circle-btn">
-            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"></path>
-            </svg>
-          </button>
-          <h2 id="detailMemberName">Member</h2>
-        </div>
-        <div class="detail-header-actions">
-          <button id="editMemberBtn" type="button" aria-label="Edit member" class="icon-circle-btn edit">
-            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" stroke-linecap="round" stroke-linejoin="round"></path>
-            </svg>
-          </button>
-          <button id="deleteMemberBtn" type="button" aria-label="Delete member" class="icon-circle-btn danger">
-            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path d="M3 6h18M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2m2 0v14a2 2 0 01-2 2H8a2 2 0 01-2-2V6h12z" stroke-linecap="round" stroke-linejoin="round"></path>
-            </svg>
-          </button>
-        </div>
-      </header>
-
-      <main class="main-pad">
-        <section class="card hero-card">
-          <div class="hero-top">
-            <span id="detailStatusPill" class="status-pill"></span>
-            <span id="detailQueuedBadge" class="badge badge-sky hidden"></span>
-          </div>
-          <div>
-            <div id="detailCountdown" class="countdown-big">No Active Plan</div>
-            <p id="detailValidUntil" class="valid-sub">Tap "+ Add Payment" to record their first renewal</p>
-          </div>
-          <div class="progress-track">
-            <div id="detailProgressBar" class="progress-fill" style="width: 0%; background: #4B5563;"></div>
-          </div>
-
-          <div id="detailContactBlock" class="contact-pills hidden"></div>
-        </section>
-
-        <div class="action-stack">
-          <button id="openAddPaymentBtn" type="button" class="btn-primary">
-            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
-              <path d="M12 5v14M5 12h14" stroke-linecap="round" stroke-linejoin="round"></path>
-            </svg>
-            <span>Add Payment</span>
-          </button>
-
-          <button id="detailRemindBtn" type="button" class="btn-whatsapp">
-            <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M20.52 3.48A11.82 11.82 0 0012.06 0C5.47 0 .11 5.36.11 11.95c0 2.1.55 4.16 1.6 5.97L0 24l6.26-1.64a11.9 11.9 0 005.8 1.48h.01c6.59 0 11.95-5.36 11.95-11.95 0-3.19-1.24-6.19-3.5-8.41zm-8.46 18.35h-.01a9.9 9.9 0 01-5.05-1.38l-.36-.21-3.71.97.99-3.62-.24-.37a9.89 9.89 0 01-1.52-5.27c0-5.47 4.45-9.92 9.92-9.92 2.65 0 5.14 1.03 7.01 2.91a9.86 9.86 0 012.9 7.01c0 5.47-4.46 9.88-9.93 9.88zm5.44-7.43c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/>
-            </svg>
-            <span id="detailRemindBtnText">Remind Member on WhatsApp</span>
-          </button>
-        </div>
-
-        <section style="display:flex; flex-direction:column; gap:12px;">
-          <div class="section-head">
-            <h3>Payment History</h3>
-            <span id="historyCount" class="section-count">0 records</span>
-          </div>
-          <div id="paymentHistoryList" class="history-list"></div>
-        </section>
-      </main>
-    </div>
-
-    <!-- ADD / EDIT MEMBER MODAL -->
-    <div id="memberFormModal" class="backdrop hidden">
-      <div class="sheet">
-        <div class="sheet-handle"></div>
-        <div class="sheet-head">
-          <h3 id="memberModalTitle">New Member</h3>
-          <button id="closeMemberModalBtn" type="button" aria-label="Close" class="close-btn">
-            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"></path>
-            </svg>
-          </button>
-        </div>
-        <form id="memberForm" class="form-stack">
-          <div>
-            <label for="memberNameInput" class="field-label">Member Full Name</label>
-            <input id="memberNameInput" type="text" required maxlength="60" placeholder="Enter member name" class="input-dark" />
-          </div>
-
-          <div>
-            <label for="memberPhoneInput" class="field-label">WhatsApp Number</label>
-            <div class="phone-row">
-              <select id="memberCountryCodeSelect" class="select-dark" aria-label="Country code">
-                <option value="+91">IN +91</option>
-                <option value="+1">US +1</option>
-                <option value="+44">UK +44</option>
-                <option value="+971">AE +971</option>
-                <option value="+880">BD +880</option>
-                <option value="+977">NP +977</option>
-                <option value="+92">PK +92</option>
-                <option value="+61">AU +61</option>
-                <option value="+65">SG +65</option>
-                <option value="+49">DE +49</option>
-                <option value="custom">Custom</option>
-              </select>
-              <input id="memberPhoneInput" type="tel" inputmode="numeric" maxlength="16" placeholder="10-digit WhatsApp number" class="input-dark" />
-            </div>
-            <div id="customCodeWrap" class="hidden" style="margin-top:8px;">
-              <input id="customCountryCodeInput" type="tel" maxlength="6" placeholder="Enter country code (e.g. +966)" class="input-dark" />
-            </div>
-          </div>
-
-          <div>
-            <label for="memberEmailInput" class="field-label">Email Address</label>
-            <input id="memberEmailInput" type="email" maxlength="90" placeholder="member@gmail.com" class="input-dark" />
-          </div>
-
-          <button id="memberSubmitBtn" type="submit" class="btn-primary">Create Account</button>
-        </form>
+    <div class="card">
+      <div class="section-head"><h3>Monthly Payments</h3><span style="font-size:11.5px;color:var(--muted)">Last 4 Months</span></div>
+      <div class="bar-chart">
+        ${last4.map(ym => {
+          const v = totals[ym];
+          const pct = v === 0 ? 6 : Math.max(12, Math.round((v / maxVal) * 100));
+          const lbl = v >= 1000 ? "₹"+(v/1000).toFixed(1)+"k" : "₹"+v;
+          return `<div class="bar-col">
+            <span class="bar-val">${lbl}</span>
+            <div class="bar-track"><div class="bar-fill ${ym===curYM?"active":""}" style="height:${pct}%"></div></div>
+            <span class="bar-lbl">${monthLabel(ym)}</span>
+          </div>`;
+        }).join("")}
       </div>
     </div>
 
-    <!-- ADD PAYMENT MODAL -->
-    <div id="addPaymentModal" class="backdrop hidden">
-      <div class="sheet">
-        <div class="sheet-handle"></div>
-        <div class="sheet-head">
-          <h3 id="paymentSheetTitle">Add Payment</h3>
-          <button id="closeAddPaymentBtn" type="button" aria-label="Close" class="close-btn">
-            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"></path>
-            </svg>
-          </button>
-        </div>
+    <div class="card">
+      <div class="section-head">
+        <h3>Recent Approvals</h3>
+        <button type="button" class="link-btn" id="viewAllHist">View All →</button>
+      </div>
+      ${recent.length === 0 ? `<div class="empty" style="padding:16px 6px">No payments logged yet. Add a member or approve a website renewal!</div>` :
+        recent.map(p => {
+          const m = membersMap[p.memberId] || {};
+          return `<div class="list-row">
+            <div class="check-circle">✓</div>
+            <div class="row-main">
+              <div class="row-title">${esc(m.name || "Member")}</div>
+              <div class="row-sub">${esc(m.email || fmtDate(p.paidOn))}</div>
+            </div>
+            <div class="row-right">
+              <div class="row-amt">₹${inferAmount(p)}</div>
+              <span class="row-tag">${p.months ? "+"+p.months+"M" : fmtShort(p.endDate)}</span>
+            </div>
+          </div>`;
+        }).join("")}
+    </div>
+  `;
+  $("goPendingCard").addEventListener("click", () => { paymentsSub = "pending"; switchTab("payments"); });
+  $("goExpiringCard").addEventListener("click", () => { memberFilter = "expiring"; switchTab("members"); });
+  $("viewAllHist").addEventListener("click", () => { paymentsSub = "history"; switchTab("payments"); });
+}
 
-        <form id="addPaymentForm" class="form-stack">
-          <div>
-            <input id="screenshotFileInput" type="file" accept="image/*" class="hidden" />
-            <div id="uploadDropZone" class="upload-zone">
-              <div id="uploadEmptyState" class="upload-empty">
-                <div class="upload-icon-box">
-                  <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round"></path>
-                  </svg>
-                </div>
-                <div>
-                  <div style="font-size:14px; font-weight:600; color:#E5E7EB;">Add Payment Screenshot</div>
-                  <div style="font-size:12px; color:#6B7280; margin-top:2px;">Tap to choose receipt from gallery</div>
-                </div>
-              </div>
+/* ==================== TAB 2: MEMBERS ==================== */
+function renderMembers(){
+  const all = getMembersArray();
+  const q = memberSearch.trim().toLowerCase();
+  const list = all.filter(m => {
+    const st = computeStatus(m).key;
+    if(memberFilter !== "all" && st !== memberFilter) return false;
+    if(q && !(m.name||"").toLowerCase().includes(q) && !(m.email||"").toLowerCase().includes(q) && !(m.phone||"").includes(q)) return false;
+    return true;
+  });
 
-              <div id="uploadPreviewState" class="upload-preview hidden">
-                <div class="upload-preview-left">
-                  <img id="uploadPreviewImg" src="" alt="Receipt preview" class="upload-preview-img" />
-                  <div style="min-width:0;">
-                    <div id="uploadFileName" style="font-size:13px; font-weight:600; color:#FFFFFF; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">receipt.jpg</div>
-                    <div style="font-size:11px; color:#34D399; margin-top:3px;" id="uploadFileSizeText">Ready</div>
+  $("tab-members").innerHTML = `
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input class="search-input" id="memberSearchInp" placeholder="Search name, email, or phone..." value="${esc(memberSearch)}">
+    </div>
+    <div class="filter-pills">
+      ${[["all","All"],["active","Active"],["expiring","Expiring"],["expired","Expired"]].map(([k,l]) =>
+        `<button type="button" class="f-pill ${memberFilter===k?"on":""}" data-mf="${k}">${l}</button>`
+      ).join("")}
+      <button type="button" class="f-pill" id="addMemberBtn" style="margin-left:auto;color:var(--accent);border-color:var(--line-strong)">+ Add</button>
+    </div>
+
+    ${list.length === 0 ? `<div class="card empty">No members found. Tap <b>+ Add</b> to create your first member.</div>` :
+      list.map(m => {
+        const st = computeStatus(m);
+        const isOpen = expandedMemberId === m.id;
+        return `<div class="member-card">
+          <div class="member-top" data-toggle-m="${m.id}">
+            <div style="min-width:0">
+              <h4 class="member-name">${esc(m.name)}</h4>
+              <div class="member-email">${esc(m.email || "No email added")}</div>
+              <div class="member-valid">Valid until <b>${fmtDate(st.latestEnd)}</b>${st.queuedCount ? ` • ${st.queuedCount} queued` : ""}</div>
+            </div>
+            <span class="pill ${st.key}">${st.label} • ${st.text}</span>
+          </div>
+          ${isOpen ? `<div class="member-expand">
+            <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px">
+              Screenshots (${m.payments.length})${(m.usedPromos||[]).length ? ` • Used: ${esc(m.usedPromos.join(", "))}` : ""}
+            </div>
+            <div class="thumb-strip">
+              ${m.payments.length === 0 ? `<div style="font-size:12px;color:var(--muted);padding:6px 0">No payments yet</div>` :
+                m.payments.map(p => `
+                  <div class="mini-proof" data-zoom-pid="${p.id}">
+                    ${p.screenshot ? `<img src="${p.screenshot}" alt="Receipt">` : blankReceiptSvg(inferAmount(p), m.name)}
+                    <span>${fmtShort(p.paidOn || p.startDate)} · ₹${inferAmount(p)}</span>
                   </div>
-                </div>
-                <button id="replaceScreenshotBtn" type="button" class="replace-btn">Replace</button>
-              </div>
+                `).join("")}
             </div>
-          </div>
-
-          <div id="stackingBanner" class="stack-banner hidden">
-            <svg width="16" height="16" style="flex-shrink:0; margin-top:1px; color:#34D399;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="10"></circle>
-              <path d="M12 16v-4M12 8h.01" stroke-linecap="round"></path>
-            </svg>
-            <span id="stackingBannerText">Active plan detected — stacking automatically after current expiry.</span>
-          </div>
-
-          <div class="grid-2">
-            <div>
-              <label for="paidOnInput" class="field-label">Paid On</label>
-              <input id="paidOnInput" type="date" required class="input-dark" />
+            <div class="btn-row" style="margin-top:8px">
+              <button type="button" class="btn btn-approve btn-sm" style="flex:1" data-add-pay="${m.id}">+ Renew</button>
+              <button type="button" class="btn btn-wa btn-sm" style="flex:1" data-wa-m="${m.id}">💬 Remind</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-edit-m="${m.id}">Edit</button>
             </div>
-            <div>
-              <label for="startsFromInput" class="field-label">Starts From</label>
-              <input id="startsFromInput" type="date" required class="input-dark" />
-            </div>
-          </div>
+          </div>` : ""}
+        </div>`;
+      }).join("")}
+  `;
 
+  const inp = $("memberSearchInp");
+  inp.addEventListener("input", () => {
+    memberSearch = inp.value; const pos = inp.selectionStart;
+    renderMembers();
+    const ni = $("memberSearchInp"); ni.focus(); ni.setSelectionRange(pos, pos);
+  });
+  document.querySelectorAll("[data-mf]").forEach(b => b.addEventListener("click", () => { memberFilter = b.dataset.mf; renderMembers(); }));
+  document.querySelectorAll("[data-toggle-m]").forEach(el => el.addEventListener("click", () => {
+    expandedMemberId = expandedMemberId === el.dataset.toggleM ? "" : el.dataset.toggleM;
+    renderMembers();
+  }));
+  $("addMemberBtn").addEventListener("click", () => openMemberModal(null));
+  document.querySelectorAll("[data-edit-m]").forEach(b => b.addEventListener("click", () => openMemberModal(membersMap[b.dataset.editM])));
+  document.querySelectorAll("[data-add-pay]").forEach(b => b.addEventListener("click", () => openAddPaymentModal(membersMap[b.dataset.addPay])));
+  document.querySelectorAll("[data-wa-m]").forEach(b => b.addEventListener("click", () => openWhatsAppReminder(membersMap[b.dataset.waM])));
+  document.querySelectorAll("[data-zoom-pid]").forEach(el => el.addEventListener("click", e => {
+    e.stopPropagation();
+    const p = paymentsMap[el.dataset.zoomPid]; if(!p) return;
+    const m = membersMap[p.memberId] || {};
+    openProofModal(p.screenshot, inferAmount(p), m.name, p.utr || "", p.paidOn || p.startDate);
+  }));
+}
+
+function openMemberModal(existing){
+  const m = existing || { id: uid("mem"), name:"", countryCode:"+91", phone:"", email:"", usedPromos:[], createdAt:Date.now() };
+  openModal(`
+    <div class="modal-head"><h3>${existing?"Edit Member":"Add Member"}</h3><button type="button" class="icon-close" id="closeM">×</button></div>
+    <label class="field-lbl">Full Name</label>
+    <input class="field-input" id="mName" value="${esc(m.name)}" placeholder="e.g. Sahil Hussain">
+    <label class="field-lbl">Unique Email ID (Used for auto-matching)</label>
+    <input class="field-input" id="mEmail" type="email" value="${esc(m.email)}" placeholder="member@gmail.com">
+    <label class="field-lbl">WhatsApp Number</label>
+    <div style="display:flex;gap:8px">
+      <input class="field-input" id="mCC" style="width:78px;flex:0 0 78px" value="${esc(m.countryCode || "+91")}">
+      <input class="field-input" id="mPhone" value="${esc(m.phone)}" placeholder="9864077630">
+    </div>
+    <div class="btn-row" style="margin-top:16px">
+      <button type="button" class="btn btn-accent" style="flex:1" id="saveMemBtn">Save Member</button>
+      ${existing ? `<button type="button" class="btn btn-reject" style="flex:0 0 auto" id="delMemBtn">Delete</button>` : ""}
+    </div>
+  `);
+  $("closeM").addEventListener("click", closeModal);
+  $("saveMemBtn").addEventListener("click", async () => {
+    const name = $("mName").value.trim();
+    const email = normEmail($("mEmail").value);
+    if(!name){ toast("Enter member name", true); return; }
+    if(email){
+      const clash = getMembersArray().find(x => x.id !== m.id && normEmail(x.email) === email);
+      if(clash){ toast("Email already belongs to " + clash.name, true); return; }
+    }
+    const next = Object.assign({}, m, { name, email, countryCode:$("mCC").value.trim() || "+91", phone:$("mPhone").value.trim() });
+    await saveMemberRecord(next);
+    closeModal();
+    toast(existing ? "Member updated!" : "Member added!");
+  });
+  const del = $("delMemBtn");
+  if(del) del.addEventListener("click", async () => {
+    await deleteMemberRecord(m.id);
+    closeModal(); toast("Member deleted");
+  });
+}
+
+function openAddPaymentModal(member){
+  if(!member) return;
+  let selPlan = PLANS[0];
+  let uploadedImg = ""; let uploadedSize = 0; let uploadedName = "";
+  const full = getMembersArray().find(x => x.id === member.id) || member;
+  const draw = () => {
+    const ext = calcExtension(full, selPlan.months);
+    openModal(`
+      <div class="modal-head"><h3>Renew ${esc(member.name)}</h3><button type="button" class="icon-close" id="closeM">×</button></div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">${esc(member.email || "No email")} • Stacks cleanly if active</div>
+      <label class="field-lbl">Select Plan</label>
+      <div class="chips">
+        ${PLANS.map(p => `<button type="button" class="chip-btn ${selPlan.id===p.id?"on":""}" data-pl="${p.id}">${p.label} • ₹${p.price}</button>`).join("")}
+      </div>
+      <div style="font-size:12.5px;color:var(--accent);font-weight:700;margin-top:10px">${fmtDate(ext.startDate)} → ${fmtDate(ext.endDate)}</div>
+      <label class="field-lbl">Amount Paid (₹)</label>
+      <input class="field-input" id="pAmt" type="number" value="${selPlan.price}">
+      <label class="field-lbl">UTR / Transaction ID (Optional)</label>
+      <input class="field-input" id="pUtr" placeholder="12-digit UTR">
+      <label class="field-lbl">Payment Screenshot (Auto-compressed ~80 KB)</label>
+      <label class="btn btn-ghost btn-sm" style="width:100%;cursor:pointer">
+        ${uploadedImg ? `✓ Attached (${uploadedSize} KB) — Tap to replace` : "+ Upload Receipt Screenshot"}
+        <input type="file" id="pImg" accept="image/*" class="hidden">
+      </label>
+      <button type="button" class="btn btn-approve" style="width:100%;margin-top:16px" id="savePayBtn">Save Renewal</button>
+    `);
+    $("closeM").addEventListener("click", closeModal);
+    document.querySelectorAll("[data-pl]").forEach(b => b.addEventListener("click", () => {
+      selPlan = PLANS.find(p => p.id === b.dataset.pl); draw();
+    }));
+    $("pImg").addEventListener("change", async e => {
+      const f = e.target.files[0]; if(!f) return;
+      try{
+        const res = await compressImage(f, 760, 0.72);
+        uploadedImg = res.dataUrl; uploadedSize = res.sizeKB; uploadedName = res.fileName;
+        draw(); toast(`Compressed to ${res.sizeKB} KB`);
+      }catch(err){ toast("Could not load image", true); }
+    });
+    $("savePayBtn").addEventListener("click", async () => {
+      const rec = {
+        id: uid("pay"), memberId: member.id,
+        paidOn: todayYMD(), startDate: ext.startDate, endDate: ext.endDate,
+        plan: selPlan.label, months: selPlan.months,
+        amount: Number($("pAmt").value) || selPlan.price,
+        utr: $("pUtr").value.trim(), promo: "",
+        screenshot: uploadedImg, fileName: uploadedName, sizeKB: uploadedSize,
+        createdAt: Date.now()
+      };
+      await savePaymentRecord(rec, full);
+      closeModal(); toast(`Extended to ${fmtDate(ext.endDate)}`);
+    });
+  };
+  draw();
+}
+
+function openWhatsAppReminder(member){
+  if(!member) return;
+  const full = getMembersArray().find(x => x.id === member.id) || member;
+  const st = computeStatus(full);
+  const digits = String((member.countryCode || "+91") + (member.phone || "")).replace(/\D/g,"");
+  const msg = `Hi ${member.name}! Your Cockroach Library membership (${member.email || "registered account"}) is ${st.key==="expired" ? "expired since" : "valid until"} ${fmtDate(st.latestEnd)}. You can check validity & renew directly on our website.`;
+  const url = digits ? `https://wa.me/${digits}?text=${encodeURIComponent(msg)}` : "";
+  openModal(`
+    <div class="modal-head"><h3>WhatsApp Reminder</h3><button type="button" class="icon-close" id="closeM">×</button></div>
+    <div style="background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:13.5px;line-height:1.5;margin-bottom:14px">${esc(msg)}</div>
+    <div class="btn-row">
+      ${url ? `<a class="btn btn-wa" style="flex:1;text-decoration:none" href="${url}" target="_blank" rel="noopener">Open WhatsApp</a>` : ""}
+      <button type="button" class="btn btn-ghost" style="flex:1" id="copyWaMsg">Copy Text</button>
+    </div>
+  `);
+  $("closeM").addEventListener("click", closeModal);
+  $("copyWaMsg").addEventListener("click", () => { copyText(msg); toast("Message copied!"); });
+}
+
+/* ==================== TAB 3: PAYMENTS (VERIFY + HISTORY) ==================== */
+function renderPayments(){
+  const hist = Object.values(paymentsMap).slice().sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+  $("tab-payments").innerHTML = `
+    <div class="segmented">
+      <button type="button" class="seg-btn ${paymentsSub==="pending"?"on":""}" data-ps="pending">Pending (${pendingList.length})</button>
+      <button type="button" class="seg-btn ${paymentsSub==="history"?"on":""}" data-ps="history">History (${hist.length})</button>
+    </div>
+
+    ${paymentsSub === "pending" ? (
+      pendingList.length === 0 ? `<div class="card empty">No pending website renewals right now.<br><span style="font-size:12px">When a member pays &amp; uploads a screenshot on the website, it appears here live.</span></div>` :
+      pendingList.map(r => {
+        const matched = findMemberByEmail(r.email);
+        const ext = calcExtension(matched, r.months || 1);
+        const dup = isDuplicateUtr(r.utr);
+        const promoUsed = matched && r.promo && (matched.usedPromos || []).includes(r.promo);
+        return `<div class="card">
+          <div class="req-head">
+            <h3 class="req-name">${esc(r.name || "Member")}</h3>
+            <span class="pill pending">PENDING</span>
+          </div>
+          <div class="req-email-row">
+            <span class="req-email">${esc(r.email || "No email")}</span>
+            ${matched ? `<span class="pill match">✓ Matched by email</span>` : `<span class="pill newm">New email</span>`}
+            ${r.promo ? `<span class="pill ${promoUsed?"dup":"active"}">${esc(r.promo)}${promoUsed?" (Used!)":""}</span>` : ""}
+          </div>
+          <div class="req-meta">
+            <span>${esc(r.plan || "1 Month")} • ₹${r.amount || 99}</span>
+            <span class="ext-arrow">${fmtShort(ext.startDate)} → ${fmtDate(ext.endDate)}</span>
+          </div>
+          <div class="proof-box">
+            <div class="proof-thumb" data-zoom-req="${r.id}">
+              ${r.screenshot ? `<img src="${r.screenshot}" alt="UPI Proof">` : blankReceiptSvg(r.amount, r.name)}
+            </div>
+            <span class="proof-hint">Tap receipt to zoom${r.utr ? ` • UTR ••••${esc(String(r.utr).slice(-4))}` : ""}</span>
+            ${dup ? `<span class="pill dup">⚠ Duplicate UTR found</span>` : `<span class="pill active">✓ No duplicate found</span>`}
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-approve" data-approve="${r.id}">✓ Approve</button>
+            <button type="button" class="btn btn-reject" data-reject="${r.id}">✕ Reject</button>
+          </div>
+        </div>`;
+      }).join("")
+    ) : `
+      <div class="card">
+        <div class="section-head"><h3>Payment History</h3><span style="font-size:11.5px;color:var(--muted)">${hist.length} records</span></div>
+        ${hist.length === 0 ? `<div class="empty">No payment history yet.</div>` : hist.map(p => {
+          const m = membersMap[p.memberId] || {};
+          return `<div class="list-row" style="cursor:pointer" data-zoom-pid="${p.id}">
+            <div class="check-circle">✓</div>
+            <div class="row-main">
+              <div class="row-title">${esc(m.name || "Member")} ${p.promo?`<span style="font-size:10px;color:var(--green)">(${esc(p.promo)})</span>`:""}</div>
+              <div class="row-sub">${esc(m.email || "")} • ${fmtShort(p.startDate)} → ${fmtDate(p.endDate)}</div>
+            </div>
+            <div class="row-right">
+              <div class="row-amt">₹${inferAmount(p)}</div>
+              <div style="font-size:10.5px;color:var(--muted)">${fmtShort(p.paidOn || p.startDate)}</div>
+            </div>
+          </div>`;
+        }).join("")}
+      </div>
+    `}
+  `;
+
+  document.querySelectorAll("[data-ps]").forEach(b => b.addEventListener("click", () => { paymentsSub = b.dataset.ps; renderPayments(); }));
+  document.querySelectorAll("[data-approve]").forEach(b => b.addEventListener("click", () => approveRequest(b.dataset.approve)));
+  document.querySelectorAll("[data-reject]").forEach(b => b.addEventListener("click", () => openRejectModal(b.dataset.reject)));
+  document.querySelectorAll("[data-zoom-req]").forEach(el => el.addEventListener("click", () => {
+    const r = pendingList.find(x => x.id === el.dataset.zoomReq);
+    if(r) openProofModal(r.screenshot, r.amount, r.name, r.utr || "", r.submittedAt || todayYMD());
+  }));
+  document.querySelectorAll("[data-zoom-pid]").forEach(el => el.addEventListener("click", () => {
+    const p = paymentsMap[el.dataset.zoomPid]; if(!p) return;
+    const m = membersMap[p.memberId] || {};
+    openProofModal(p.screenshot, inferAmount(p), m.name, p.utr || "", p.paidOn || p.startDate);
+  }));
+}
+
+async function approveRequest(reqId){
+  const r = pendingList.find(x => x.id === reqId);
+  if(!r) return;
+  let member = findMemberByEmail(r.email);
+  const ext = calcExtension(member, r.months || 1);
+
+  if(!member){
+    member = {
+      id: uid("mem"), name: r.name || "Member", countryCode:"+91", phone:"",
+      email: normEmail(r.email), usedPromos: r.promo ? [r.promo] : [], createdAt: Date.now()
+    };
+  }else if(r.promo && !(member.usedPromos || []).includes(r.promo)){
+    member = Object.assign({}, member, { usedPromos: [...(member.usedPromos || []), r.promo] });
+  }
+  const cleanMem = {
+    id: member.id, name: member.name, countryCode: member.countryCode || "+91",
+    phone: member.phone || "", email: normEmail(member.email),
+    usedPromos: member.usedPromos || [], createdAt: member.createdAt || Date.now()
+  };
+  await saveMemberRecord(cleanMem);
+
+  const payRec = {
+    id: uid("pay"), memberId: cleanMem.id,
+    paidOn: todayYMD(), startDate: ext.startDate, endDate: ext.endDate,
+    plan: r.plan || "1 Month", months: r.months || 1,
+    amount: Number(r.amount) || 99, utr: r.utr || "", promo: r.promo || "",
+    screenshot: r.screenshot || "", fileName: r.fileName || "renewal.jpg",
+    sizeKB: Math.round(((r.screenshot||"").length * 0.75) / 1024),
+    createdAt: Date.now()
+  };
+  await savePaymentRecord(payRec, cleanMem);
+
+  pendingList = pendingList.filter(x => x.id !== reqId);
+  if(db){
+    try{
+      await db.collection("renewal_requests").doc(reqId).set({
+        status: "approved", approvedAt: new Date().toISOString(), screenshot: ""
+      }, { merge: true });
+    }catch(e){}
+  }
+  saveLocalCache(); renderAll();
+  toast(`Approved! Extended ${cleanMem.email || cleanMem.name} to ${fmtDate(ext.endDate)}`);
+}
+
+function openRejectModal(reqId){
+  const r = pendingList.find(x => x.id === reqId); if(!r) return;
+  openModal(`
+    <div class="modal-head"><h3>Reject Renewal</h3><button type="button" class="icon-close" id="closeM">×</button></div>
+    <p style="font-size:13px;color:var(--muted);margin:0 0 10px">${esc(r.name)} • ${esc(r.email)} • ₹${r.amount}</p>
+    <div class="chips" style="margin-bottom:10px">
+      ${["Payment not received","Amount mismatch","Blurry screenshot","Duplicate UTR"].map(rs =>
+        `<button type="button" class="chip-btn" data-rs="${rs}">${rs}</button>`
+      ).join("")}
+    </div>
+    <input class="field-input" id="rejReason" value="Payment not received">
+    <button type="button" class="btn btn-reject" style="width:100%;margin-top:14px;background:var(--red-bg)" id="confirmRej">Confirm Reject</button>
+  `);
+  $("closeM").addEventListener("click", closeModal);
+  document.querySelectorAll("[data-rs]").forEach(b => b.addEventListener("click", () => { $("rejReason").value = b.dataset.rs; }));
+  $("confirmRej").addEventListener("click", async () => {
+    const reason = $("rejReason").value.trim() || "Rejected by admin";
+    pendingList = pendingList.filter(x => x.id !== reqId);
+    if(db){
+      try{
+        await db.collection("renewal_requests").doc(reqId).set({
+          status:"rejected", rejectReason:reason, rejectedAt:new Date().toISOString(), screenshot:""
+        }, { merge:true });
+      }catch(e){}
+    }
+    saveLocalCache(); closeModal(); renderAll(); toast("Request rejected");
+  });
+}
+
+function openProofModal(src, amt, name, utr, dt){
+  openModal(`
+    <div class="modal-head"><h3>Payment Screenshot</h3><button type="button" class="icon-close" id="closeM">×</button></div>
+    <div style="border-radius:14px;overflow:hidden;border:1px solid var(--line);margin-bottom:10px;background:#fff">
+      ${src ? `<img src="${src}" style="width:100%;height:auto;display:block" alt="Receipt">` : blankReceiptSvg(amt, name)}
+    </div>
+    <div style="font-size:12.5px;color:var(--muted);text-align:center">${esc(name || "")} • ₹${esc(amt)} • ${fmtDate(dt)}${utr ? ` • UTR ${esc(utr)}` : ""}</div>
+  `);
+  $("closeM").addEventListener("click", closeModal);
+}
+
+/* ==================== TAB 4: SETTINGS ==================== */
+function renderSettings(){
+  const activePromos = (portalSettings.promos || []).filter(p => p.active).map(p => p.code).join(", ") || "None";
+
+  $("tab-settings").innerHTML = `
+    <div class="card">
+      <div class="section-head"><h3>Payment &amp; Portal</h3></div>
+      <button type="button" class="settings-row" id="upiBtn">
+        <div><div class="s-title">UPI QR &amp; Backup WhatsApp</div><div class="s-sub">${esc(portalSettings.upiId)} • ${esc(portalSettings.backupWhatsapp)}</div></div>
+        <span class="chev">›</span>
+      </button>
+      <button type="button" class="settings-row" id="promoBtn">
+        <div><div class="s-title">Promo Codes (Once / Email)</div><div class="s-sub">${esc(activePromos)}</div></div>
+        <span class="chev">›</span>
+      </button>
+      <div class="settings-row" style="cursor:default">
+        <div><div class="s-title">Expiry Alerts (9:00 AM)</div><div class="s-sub">Remind ${prefs.alertDaysBefore} days before plan ends</div></div>
+        <button type="button" class="toggle ${prefs.expiryAlerts?"on":""}" id="togAlert" aria-label="Toggle expiry alerts"></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-head"><h3>Cloud &amp; Data</h3></div>
+      <button type="button" class="settings-row" id="resyncBtn">
+        <div><div class="s-title">Firestore Sync (payment-5c97c)</div><div class="s-sub">${cloudConnected?"Connected live • Tap to push public list":"Offline cache mode • Tap to retry"}</div></div>
+        <span class="pill ${cloudConnected?"active":"pending"}">● ${cloudConnected?"Live":"Local"}</span>
+      </button>
+      <button type="button" class="settings-row" id="csvBtn">
+        <div><div class="s-title">Export Backup CSV</div><div class="s-sub">${Object.keys(membersMap).length} members &amp; expiry dates</div></div>
+        <span class="chev">›</span>
+      </button>
+      <button type="button" class="settings-row" id="jsonBtn">
+        <div><div class="s-title">Export Full JSON Backup</div><div class="s-sub">Includes payment history &amp; screenshots</div></div>
+        <span class="chev">›</span>
+      </button>
+    </div>
+  `;
+
+  $("upiBtn").addEventListener("click", openUpiModal);
+  $("promoBtn").addEventListener("click", openPromosModal);
+  $("togAlert").addEventListener("click", () => {
+    prefs.expiryAlerts = !prefs.expiryAlerts; savePrefs(); renderSettings(); scheduleExpiryNotifications();
+    toast(prefs.expiryAlerts ? "9:00 AM expiry alerts ON" : "Expiry alerts paused");
+  });
+  $("resyncBtn").addEventListener("click", async () => {
+    if(!db){ initFirebase(); return; }
+    for(const m of getMembersArray()) await syncPublicMembership(m);
+    toast("Synced public_memberships!");
+  });
+  $("csvBtn").addEventListener("click", exportCsv);
+  $("jsonBtn").addEventListener("click", exportJson);
+}
+
+function openUpiModal(){
+  let nextQr = portalSettings.qrDataUrl || "";
+  openModal(`
+    <div class="modal-head"><h3>UPI QR &amp; Backup WhatsApp</h3><button type="button" class="icon-close" id="closeM">×</button></div>
+    <p style="font-size:12px;color:var(--muted);margin:0 0 8px">Changes sync live to <b>portal_settings/main</b> and update the website automatically.</p>
+    <div class="qr-preview" id="qrBox">${nextQr ? `<img src="${nextQr}" alt="QR">` : demoQrSvg()}</div>
+    <label class="btn btn-ghost btn-sm" style="width:100%;cursor:pointer">
+      Upload Real UPI QR Image
+      <input type="file" id="qrFile" accept="image/*" class="hidden">
+    </label>
+    <label class="field-lbl">UPI ID</label>
+    <input class="field-input" id="upiInp" value="${esc(portalSettings.upiId)}">
+    <label class="field-lbl">Backup WhatsApp Number</label>
+    <input class="field-input" id="waInp" value="${esc(portalSettings.backupWhatsapp)}">
+    <button type="button" class="btn btn-accent" style="margin-top:16px" id="saveUpiBtn">Save &amp; Sync Live</button>
+  `);
+  $("closeM").addEventListener("click", closeModal);
+  $("qrFile").addEventListener("change", async e => {
+    const f = e.target.files[0]; if(!f) return;
+    try{
+      const res = await compressImage(f, 520, 0.8);
+      nextQr = res.dataUrl;
+      $("qrBox").innerHTML = `<img src="${nextQr}" alt="QR">`;
+      toast(`QR compressed (${res.sizeKB} KB)`);
+    }catch(err){ toast("Invalid QR image", true); }
+  });
+  $("saveUpiBtn").addEventListener("click", async () => {
+    portalSettings.upiId = $("upiInp").value.trim() || portalSettings.upiId;
+    portalSettings.backupWhatsapp = $("waInp").value.trim() || portalSettings.backupWhatsapp;
+    portalSettings.qrDataUrl = nextQr;
+    await savePortalSettings();
+    closeModal(); renderSettings();
+  });
+}
+
+function openPromosModal(){
+  const draw = () => {
+    openModal(`
+      <div class="modal-head"><h3>Promo Codes</h3><button type="button" class="icon-close" id="closeM">×</button></div>
+      <p style="font-size:12px;color:var(--muted);margin:0 0 12px">Synced live to the website. Every code is enforced <b>once per email</b>.</p>
+      ${(portalSettings.promos || []).map((p,i) => `
+        <div class="promo-item">
           <div>
-            <span class="field-label">Duration</span>
-            <div id="durationChips" class="chips-grid">
-              <button type="button" data-duration="15d" class="duration-chip">+15 Days</button>
-              <button type="button" data-duration="1m" class="duration-chip active">+1 Month</button>
-              <button type="button" data-duration="3m" class="duration-chip">+3 Months</button>
-              <button type="button" data-duration="6m" class="duration-chip">+6 Months</button>
-              <button type="button" data-duration="custom" class="duration-chip">Custom</button>
-            </div>
+            <div style="font-weight:800;font-size:13.5px">${esc(p.code)}</div>
+            <div style="font-size:11.5px;color:var(--muted)">${esc(p.label)}</div>
           </div>
-
-          <div>
-            <label for="validUntilInput" class="field-label">Valid Until</label>
-            <input id="validUntilInput" type="date" required class="input-dark" style="font-weight:600;" />
+          <div style="display:flex;align-items:center;gap:8px">
+            <button type="button" class="toggle ${p.active?"on":""}" data-tp="${i}" aria-label="Toggle promo"></button>
+            <button type="button" class="link-btn" style="color:var(--red)" data-dp="${i}">✕</button>
           </div>
-
-          <p id="paymentFormError" class="error-text hidden"></p>
-
-          <button type="submit" class="btn-primary">Save Payment</button>
-        </form>
-      </div>
-    </div>
-
-    <!-- LIGHTBOX MODAL -->
-    <div id="lightboxModal" class="lightbox hidden">
-      <div class="lightbox-top">
-        <div style="min-width:0;">
-          <div id="lightboxTitle" style="font-size:14px; font-weight:700; color:#FFFFFF; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Receipt</div>
-          <div id="lightboxSubtitle" style="font-size:12px; color:#9CA3AF; margin-top:2px;"></div>
         </div>
-        <button id="closeLightboxBtn" type="button" aria-label="Close preview" class="close-btn" style="background:rgba(255,255,255,0.12); color:#FFFFFF;">
-          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"></path>
-          </svg>
-        </button>
+      `).join("")}
+      <label class="field-lbl">Add New Promo</label>
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <input class="field-input" id="npCode" placeholder="CODE" style="text-transform:uppercase">
+        <input class="field-input" id="npVal" type="number" placeholder="% off" value="10" style="width:88px;flex:0 0 88px">
       </div>
-      <div class="lightbox-box">
-        <img id="lightboxImage" src="" alt="Full payment screenshot" />
-      </div>
-    </div>
-
-    <!-- CONFIRM MODAL -->
-    <div id="confirmModal" class="backdrop backdrop-center hidden">
-      <div class="card confirm-box">
-        <h3 id="confirmTitle">Confirm Delete</h3>
-        <p id="confirmMessage">Are you sure?</p>
-        <div class="grid-2">
-          <button id="confirmCancelBtn" type="button" class="btn-secondary">Cancel</button>
-          <button id="confirmOkBtn" type="button" class="btn-danger">Delete</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- TOAST -->
-    <div id="toast" class="toast hidden">Saved</div>
-  </div>
-
-  <script>
-    (function () {
-      'use strict';
-
-      // ---------- FIREBASE CONFIG (Same payment-5c97c project — zero data loss!) ----------
-      const firebaseConfig = {
-        apiKey: "AIzaSyDrPU4iJAt7_73r_R4r6FNs3mhdrLd3MUw",
-        authDomain: "payment-5c97c.firebaseapp.com",
-        projectId: "payment-5c97c",
-        storageBucket: "payment-5c97c.firebasestorage.app",
-        messagingSenderId: "893980796281",
-        appId: "1:893980796281:web:faab6b9717aae2f553fba8"
-      };
-
-      const PRESET_CODES = ['+91', '+1', '+44', '+971', '+880', '+977', '+92', '+61', '+65', '+49'];
-
-      let firestoreDB = null;
-      let cloudMembersMap = {};
-      let cloudPaymentsMap = {};
-      let cloudMembersLoaded = false;
-      let cloudPaymentsLoaded = false;
-
-      function initFirebaseSync() {
-        try {
-          if (!window.firebase || typeof window.firebase.initializeApp !== 'function') return;
-          if (!window.firebase.apps.length) {
-            window.firebase.initializeApp(firebaseConfig);
-          }
-          firestoreDB = window.firebase.firestore();
-          firestoreDB.enablePersistence({ synchronizeTabs: true }).catch(() => {});
-
-          firestoreDB.collection('members').onSnapshot(
-            (snap) => {
-              const nextMap = {};
-              snap.forEach((doc) => {
-                const d = doc.data();
-                nextMap[doc.id] = {
-                  id: doc.id,
-                  name: d.name || 'Unnamed',
-                  countryCode: d.countryCode || '+91',
-                  phone: d.phone || '',
-                  email: d.email || '',
-                  createdAt: d.createdAt || 0
-                };
-              });
-              cloudMembersMap = nextMap;
-              cloudMembersLoaded = true;
-              applyCloudState();
-            },
-            () => {}
-          );
-
-          firestoreDB.collection('payments').onSnapshot(
-            (snap) => {
-              const nextMap = {};
-              snap.forEach((doc) => {
-                const d = doc.data();
-                nextMap[doc.id] = {
-                  id: doc.id,
-                  memberId: d.memberId,
-                  paidOn: d.paidOn,
-                  startDate: d.startDate,
-                  endDate: d.endDate,
-                  screenshot: d.screenshot || '',
-                  fileName: d.fileName || '',
-                  sizeKB: d.sizeKB || 0,
-                  createdAt: d.createdAt || 0
-                };
-              });
-              cloudPaymentsMap = nextMap;
-              cloudPaymentsLoaded = true;
-              applyCloudState();
-            },
-            () => {}
-          );
-        } catch (err) {
-          firestoreDB = null;
-        }
-      }
-
-      async function applyCloudState() {
-        if (!cloudMembersLoaded || !cloudPaymentsLoaded) return;
-
-        const groupedPayments = {};
-        for (const p of Object.values(cloudPaymentsMap)) {
-          if (!p.memberId) continue;
-          if (!groupedPayments[p.memberId]) groupedPayments[p.memberId] = [];
-          groupedPayments[p.memberId].push(p);
-        }
-
-        const mergedMembers = Object.values(cloudMembersMap)
-          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
-          .map((m) => ({
-            id: m.id,
-            name: m.name,
-            countryCode: m.countryCode || '+91',
-            phone: m.phone || '',
-            email: m.email || '',
-            createdAt: m.createdAt || 0,
-            payments: groupedPayments[m.id] || []
-          }));
-
-        state.members = mergedMembers;
-        await saveLocalCache(state.members);
-        if (state.selectedMemberId) renderDetail();
-        else renderHome();
-        if (isNativeAndroid) scheduleExpiryNotifications(state.members);
-        cloudBackfillPublicMemberships(state.members);
-      }
-
-      async function cloudSaveMember(member) {
-        if (!firestoreDB) return;
-        try {
-          await firestoreDB.collection('members').doc(member.id).set({
-            id: member.id,
-            name: member.name,
-            countryCode: member.countryCode || '+91',
-            phone: member.phone || '',
-            email: member.email || '',
-            createdAt: member.createdAt || Date.now()
-          }, { merge: true });
-          await cloudSyncPublicMembership(member);
-        } catch (err) {}
-      }
-
-      async function cloudDeleteMember(member) {
-        if (!firestoreDB) return;
-        try {
-          const batch = firestoreDB.batch();
-          batch.delete(firestoreDB.collection('members').doc(member.id));
-          batch.delete(firestoreDB.collection('public_memberships').doc(member.id));
-          for (const p of (member.payments || [])) {
-            batch.delete(firestoreDB.collection('payments').doc(p.id));
-          }
-          await batch.commit();
-        } catch (err) {}
-      }
-
-      async function cloudAddPayment(memberId, payment) {
-        if (!firestoreDB) return;
-        try {
-          await firestoreDB.collection('payments').doc(payment.id).set({
-            id: payment.id,
-            memberId,
-            paidOn: payment.paidOn,
-            startDate: payment.startDate,
-            endDate: payment.endDate,
-            screenshot: payment.screenshot || '',
-            fileName: payment.fileName || '',
-            sizeKB: payment.sizeKB || 0,
-            createdAt: payment.createdAt || Date.now()
-          });
-        } catch (err) {}
-      }
-
-      function buildPublicMembershipDoc(member) {
-        const info = computeMemberStatus(member);
-        const nm = String(member.name || 'Unnamed').trim();
-        return {
-          name: nm,
-          nameKey: nm.toLowerCase().replace(/\s+/g, ' ').trim(),
-          latestEnd: info.latestEnd || '',
-          earliestActiveStart: info.earliestActiveStart || '',
-          queuedCount: Number(info.queuedCount) || 0,
-          hasPayments: (member.payments || []).length > 0,
-          updatedAt: new Date().toISOString()
-        };
-      }
-
-      async function cloudSyncPublicMembership(member) {
-        if (!firestoreDB || !member || !member.id) return;
-        try {
-          await firestoreDB.collection('public_memberships').doc(member.id).set(buildPublicMembershipDoc(member));
-        } catch (err) {}
-      }
-
-      let publicBackfillDone = false;
-      async function cloudBackfillPublicMemberships(members) {
-        if (!firestoreDB || publicBackfillDone || !Array.isArray(members) || !members.length) return;
-        publicBackfillDone = true;
-        try {
-          const chunks = [];
-          for (let i = 0; i < members.length; i += 400) chunks.push(members.slice(i, i + 400));
-          for (const chunk of chunks) {
-            const batch = firestoreDB.batch();
-            for (const m of chunk) {
-              if (!m || !m.id) continue;
-              batch.set(firestoreDB.collection('public_memberships').doc(m.id), buildPublicMembershipDoc(m));
-            }
-            await batch.commit();
-          }
-        } catch (err) {}
-      }
-
-      async function cloudDeletePayment(paymentId) {
-        if (!firestoreDB) return;
-        try {
-          await firestoreDB.collection('payments').doc(paymentId).delete();
-        } catch (err) {}
-      }
-
-      // ---------- DATE & FORMAT HELPERS ----------
-      function toYMD(date) {
-        const y = date.getFullYear();
-        const m = String(date.getMonth() + 1).padStart(2, '0');
-        const d = String(date.getDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
-      }
-
-      function parseYMD(ymd) {
-        const [y, m, d] = ymd.split('-').map(Number);
-        return new Date(y, m - 1, d);
-      }
-
-      function todayYMD() { return toYMD(new Date()); }
-
-      function addDaysYMD(ymd, days) {
-        const dt = parseYMD(ymd);
-        dt.setDate(dt.getDate() + days);
-        return toYMD(dt);
-      }
-
-      function addMonthsYMD(ymd, months) {
-        const dt = parseYMD(ymd);
-        const origDay = dt.getDate();
-        dt.setDate(1);
-        dt.setMonth(dt.getMonth() + months);
-        const lastDay = new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate();
-        dt.setDate(Math.min(origDay, lastDay));
-        return toYMD(dt);
-      }
-
-      function diffDays(fromYMD, toYMDVal) {
-        return Math.round((parseYMD(toYMDVal) - parseYMD(fromYMD)) / 86400000);
-      }
-
-      function formatShortDate(ymd, includeYear = false) {
-        if (!ymd) return '';
-        const dt = parseYMD(ymd);
-        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        return includeYear
-          ? `${dt.getDate()} ${months[dt.getMonth()]} ${dt.getFullYear()}`
-          : `${dt.getDate()} ${months[dt.getMonth()]}`;
-      }
-
-      function getInitials(name) {
-        const parts = name.trim().split(/\s+/).filter(Boolean);
-        if (!parts.length) return '?';
-        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-      }
-
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
-
-      function copyText(text, label) {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(() => showToast(`${label} copied`)).catch(() => fallbackCopy(text, label));
-        } else {
-          fallbackCopy(text, label);
-        }
-      }
-
-      function fallbackCopy(text, label) {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        try { document.execCommand('copy'); showToast(`${label} copied`); } catch (e) {}
-        document.body.removeChild(ta);
-      }
-
-      // ---------- WHATSAPP REMINDER ENGINE ----------
-      function buildWhatsAppReminderMessage(member, info) {
-        const firstName = member.name.trim();
-        if (info.status === 'expired') {
-          return `Hi ${firstName}, this is an automated message from Cockroach Library. Your membership has expired (ended on ${formatShortDate(info.latestEnd, true)}). Please share your renewal payment screenshot to continue your access.`;
-        }
-        if (info.status === 'none') {
-          return `Hi ${firstName}, this is an automated message from Cockroach Library. Please share your payment screenshot to activate your library membership.`;
-        }
-        if (info.daysLeft === 0) {
-          return `Hi ${firstName}, this is an automated message from Cockroach Library. Your membership ends today (${formatShortDate(info.latestEnd, true)}). Please renew on time to keep uninterrupted access.`;
-        }
-        if (info.daysLeft === 1) {
-          return `Hi ${firstName}, this is an automated message from Cockroach Library. Your membership will end in 1 day (tomorrow, ${formatShortDate(info.latestEnd, true)}). Please renew on time to keep uninterrupted access.`;
-        }
-        return `Hi ${firstName}, this is an automated message from Cockroach Library. Your membership will end in ${info.daysLeft} days (on ${formatShortDate(info.latestEnd, true)}). Please renew on time to keep uninterrupted access.`;
-      }
-
-      function triggerWhatsAppReminder(member) {
-        if (!member) return;
-        const cleanPhone = String(member.phone || '').replace(/\D/g, '');
-        if (!cleanPhone) {
-          showToast('Add a WhatsApp number first');
-          openMemberModal('edit', member);
-          return;
-        }
-        const cleanCode = String(member.countryCode || '+91').replace(/\D/g, '') || '91';
-        const fullNumber = cleanCode + cleanPhone;
-        const info = computeMemberStatus(member);
-        const msg = buildWhatsAppReminderMessage(member, info);
-        const waUrl = `https://wa.me/${fullNumber}?text=${encodeURIComponent(msg)}`;
-        window.open(waUrl, '_blank', 'noopener,noreferrer');
-      }
-
-      // ---------- NATIVE ANDROID STORAGE + BROWSER FALLBACK ----------
-      const isNativeAndroid = Boolean(
-        window.Capacitor &&
-        typeof window.Capacitor.isNativePlatform === 'function' &&
-        window.Capacitor.isNativePlatform()
-      );
-
-      const NativeFS = isNativeAndroid && window.Capacitor.Plugins ? window.Capacitor.Plugins.Filesystem : null;
-      const NativeNotif = isNativeAndroid && window.Capacitor.Plugins ? window.Capacitor.Plugins.LocalNotifications : null;
-
-      let activeNativeDir = 'DOCUMENTS';
-      const NATIVE_ROOT = 'CockroachLibraryPayment';
-      const NATIVE_DATA_FILE = `${NATIVE_ROOT}/members.json`;
-
-      const DB_NAME = 'CockroachLibraryPaymentDB';
-      const STORE_NAME = 'app_state';
-      const LS_KEY = 'cockroach_library_payment_v3';
-      let dbInstance = null;
-
-      async function initNativePermissionsAndDir() {
-        if (!NativeFS) return;
-        try {
-          if (typeof NativeFS.requestPermissions === 'function') await NativeFS.requestPermissions();
-        } catch (err) {}
-
-        try {
-          await NativeFS.mkdir({ path: `${NATIVE_ROOT}/receipts`, directory: 'DOCUMENTS', recursive: true });
-          activeNativeDir = 'DOCUMENTS';
-        } catch (err) {
-          activeNativeDir = 'DATA';
-          try {
-            await NativeFS.mkdir({ path: `${NATIVE_ROOT}/receipts`, directory: 'DATA', recursive: true });
-          } catch (e2) {}
-        }
-      }
-
-      async function requestNativeNotificationPermission() {
-        if (!NativeNotif) return;
-        try {
-          const status = await NativeNotif.checkPermissions();
-          if (status.display !== 'granted') await NativeNotif.requestPermissions();
-        } catch (err) {}
-      }
-
-      async function saveReceiptImageNative(paymentId, dataUrl) {
-        if (!NativeFS || !dataUrl) return null;
-        try {
-          const base64Data = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
-          const relPath = `${NATIVE_ROOT}/receipts/${paymentId}.jpg`;
-          await NativeFS.writeFile({ path: relPath, data: base64Data, directory: activeNativeDir, recursive: true });
-          return relPath;
-        } catch (err) { return null; }
-      }
-
-      async function loadReceiptImageNative(relPath) {
-        if (!NativeFS || !relPath) return '';
-        try {
-          const res = await NativeFS.readFile({ path: relPath, directory: activeNativeDir });
-          return `data:image/jpeg;base64,${res.data}`;
-        } catch (err) { return ''; }
-      }
-
-      async function deleteReceiptImageNative(relPath) {
-        if (!NativeFS || !relPath) return;
-        try { await NativeFS.deleteFile({ path: relPath, directory: activeNativeDir }); } catch (err) {}
-      }
-
-      function openIndexedDB() {
-        return new Promise((resolve) => {
-          try {
-            if (!window.indexedDB) { resolve(null); return; }
-            const req = indexedDB.open(DB_NAME, 1);
-            req.onupgradeneeded = (e) => {
-              const db = e.target.result;
-              if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
-            };
-            req.onsuccess = (e) => { dbInstance = e.target.result; resolve(dbInstance); };
-            req.onerror = () => resolve(null);
-          } catch (err) { resolve(null); }
-        });
-      }
-
-      async function saveLocalCache(members) {
-        if (NativeFS) {
-          try {
-            const diskPayload = [];
-            for (const m of members) {
-              const paymentsOut = [];
-              for (const p of (m.payments || [])) {
-                let rPath = p.receiptPath || '';
-                if (!rPath && p.screenshot) {
-                  rPath = (await saveReceiptImageNative(p.id, p.screenshot)) || '';
-                  p.receiptPath = rPath;
-                }
-                paymentsOut.push({
-                  id: p.id,
-                  memberId: m.id,
-                  paidOn: p.paidOn,
-                  startDate: p.startDate,
-                  endDate: p.endDate,
-                  fileName: p.fileName || '',
-                  sizeKB: p.sizeKB || 0,
-                  receiptPath: rPath,
-                  screenshot: rPath ? '' : (p.screenshot || '')
-                });
-              }
-              diskPayload.push({
-                id: m.id,
-                name: m.name,
-                countryCode: m.countryCode || '+91',
-                phone: m.phone || '',
-                email: m.email || '',
-                createdAt: m.createdAt || 0,
-                payments: paymentsOut
-              });
-            }
-            await NativeFS.writeFile({
-              path: NATIVE_DATA_FILE,
-              data: JSON.stringify(diskPayload, null, 2),
-              directory: activeNativeDir,
-              encoding: 'utf8',
-              recursive: true
-            });
-            return true;
-          } catch (err) {}
-        }
-
-        if (dbInstance) {
-          return new Promise((resolve) => {
-            try {
-              const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
-              tx.objectStore(STORE_NAME).put(members, 'members');
-              tx.oncomplete = () => resolve(true);
-              tx.onerror = () => resolve(false);
-            } catch (err) { resolve(false); }
-          });
-        }
-
-        try { localStorage.setItem(LS_KEY, JSON.stringify(members)); } catch (err) {}
-        return true;
-      }
-
-      async function loadLocalCache() {
-        if (NativeFS) {
-          try {
-            const res = await NativeFS.readFile({ path: NATIVE_DATA_FILE, directory: activeNativeDir, encoding: 'utf8' });
-            const parsed = JSON.parse(res.data || '[]');
-            if (Array.isArray(parsed)) {
-              for (const m of parsed) {
-                for (const p of (m.payments || [])) {
-                  if (p.receiptPath && !p.screenshot) p.screenshot = await loadReceiptImageNative(p.receiptPath);
-                }
-              }
-              return parsed;
-            }
-          } catch (err) { return []; }
-        }
-
-        if (dbInstance) {
-          return new Promise((resolve) => {
-            try {
-              const tx = dbInstance.transaction(STORE_NAME, 'readonly');
-              const req = tx.objectStore(STORE_NAME).get('members');
-              req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
-              req.onerror = () => resolve([]);
-            } catch (err) { resolve([]); }
-          });
-        }
-
-        try {
-          const raw = localStorage.getItem(LS_KEY);
-          const parsed = raw ? JSON.parse(raw) : [];
-          return Array.isArray(parsed) ? parsed : [];
-        } catch (err) { return []; }
-      }
-
-      // ---------- NATIVE EXPIRY NOTIFICATIONS ----------
-      async function scheduleExpiryNotifications(members) {
-        if (!NativeNotif) return;
-        try {
-          const pending = await NativeNotif.getPending();
-          if (pending && pending.notifications && pending.notifications.length > 0) {
-            await NativeNotif.cancel({ notifications: pending.notifications });
-          }
-
-          const toSchedule = [];
-          let notifId = 1001;
-          const nowMs = Date.now();
-
-          for (const member of members) {
-            const info = computeMemberStatus(member);
-            if (!info.latestEnd) continue;
-
-            const twoDaysBefore = parseYMD(addDaysYMD(info.latestEnd, -2));
-            twoDaysBefore.setHours(9, 0, 0, 0);
-            if (twoDaysBefore.getTime() > nowMs + 5000) {
-              toSchedule.push({
-                id: notifId++,
-                title: `Expiring Soon: ${member.name}`,
-                body: `Membership ends on ${formatShortDate(info.latestEnd, true)} (2 days left).`,
-                schedule: { at: twoDaysBefore }
-              });
-            }
-
-            const expiryMorning = parseYMD(info.latestEnd);
-            expiryMorning.setHours(9, 0, 0, 0);
-            if (expiryMorning.getTime() > nowMs + 5000) {
-              toSchedule.push({
-                id: notifId++,
-                title: `Plan Ends Today: ${member.name}`,
-                body: `Library membership expires today (${formatShortDate(info.latestEnd, true)}).`,
-                schedule: { at: expiryMorning }
-              });
-            }
-          }
-
-          if (toSchedule.length > 0) {
-            await NativeNotif.schedule({ notifications: toSchedule.slice(0, 60) });
-          }
-        } catch (err) {}
-      }
-
-      // ---------- APP STATE ----------
-      let state = {
-        members: [],
-        filter: 'all',
-        searchQuery: '',
-        selectedMemberId: null
-      };
-
-      let memberModalMode = 'add'; // 'add' | 'edit'
-      let editingMemberId = null;
-
-      let paymentDraft = {
-        screenshot: '',
-        fileName: '',
-        sizeKB: 0,
-        durationMode: '1m',
-        manualStartOverride: false
-      };
-
-      let pendingConfirmAction = null;
-      let toastTimer = null;
-
-      // ---------- SUBSCRIPTION STATUS ENGINE ----------
-      function computeMemberStatus(member) {
-        const today = todayYMD();
-        const payments = member.payments || [];
-        if (payments.length === 0) {
-          return {
-            status: 'none',
-            daysLeft: null,
-            latestEnd: null,
-            earliestActiveStart: null,
-            queuedCount: 0,
-            progressPct: 0,
-            sortRank: 4,
-            sortKey: 99999
-          };
-        }
-
-        let latestEnd = payments[0].endDate;
-        let queuedCount = 0;
-        let earliestActiveStart = null;
-
-        for (const p of payments) {
-          if (p.endDate > latestEnd) latestEnd = p.endDate;
-          if (p.startDate > today) queuedCount++;
-          if (p.endDate >= today) {
-            if (!earliestActiveStart || p.startDate < earliestActiveStart) {
-              earliestActiveStart = p.startDate;
-            }
-          }
-        }
-
-        const daysLeft = diffDays(today, latestEnd);
-        let status = 'active';
-        let sortRank = 3;
-
-        if (daysLeft < 0) {
-          status = 'expired';
-          sortRank = 1;
-        } else if (daysLeft <= 4) {
-          status = 'expiring';
-          sortRank = 2;
-        }
-
-        let progressPct = 0;
-        if (daysLeft >= 0 && earliestActiveStart) {
-          const totalSpan = Math.max(1, diffDays(earliestActiveStart, latestEnd));
-          progressPct = Math.max(4, Math.min(100, Math.round((daysLeft / totalSpan) * 100)));
-        }
-
-        return {
-          status,
-          daysLeft,
-          latestEnd,
-          earliestActiveStart,
-          queuedCount,
-          progressPct,
-          sortRank,
-          sortKey: daysLeft
-        };
-      }
-
-      function getPaymentTag(p) {
-        const today = todayYMD();
-        if (p.startDate > today) return { label: 'QUEUED · STACKED', cls: 'badge-sky' };
-        if (p.endDate >= today) return { label: 'CURRENT', cls: 'badge-emerald' };
-        return { label: 'COMPLETED', cls: 'badge-gray' };
-      }
-
-      // ---------- DOM REFS ----------
-      const homeView = document.getElementById('homeView');
-      const detailView = document.getElementById('detailView');
-      const membersListEl = document.getElementById('membersList');
-      const searchInput = document.getElementById('searchInput');
-      const clearSearchBtn = document.getElementById('clearSearchBtn');
-      const activeFilterBar = document.getElementById('activeFilterBar');
-      const activeFilterLabel = document.getElementById('activeFilterLabel');
-      const resetFilterBtn = document.getElementById('resetFilterBtn');
-
-      const countActiveEl = document.getElementById('countActive');
-      const countExpiringEl = document.getElementById('countExpiring');
-      const countExpiredEl = document.getElementById('countExpired');
-
-      const detailMemberName = document.getElementById('detailMemberName');
-      const detailStatusPill = document.getElementById('detailStatusPill');
-      const detailQueuedBadge = document.getElementById('detailQueuedBadge');
-      const detailCountdown = document.getElementById('detailCountdown');
-      const detailValidUntil = document.getElementById('detailValidUntil');
-      const detailProgressBar = document.getElementById('detailProgressBar');
-      const detailContactBlock = document.getElementById('detailContactBlock');
-      const detailRemindBtn = document.getElementById('detailRemindBtn');
-      const detailRemindBtnText = document.getElementById('detailRemindBtnText');
-      const paymentHistoryList = document.getElementById('paymentHistoryList');
-      const historyCountEl = document.getElementById('historyCount');
-
-      const memberFormModal = document.getElementById('memberFormModal');
-      const memberModalTitle = document.getElementById('memberModalTitle');
-      const memberForm = document.getElementById('memberForm');
-      const memberNameInput = document.getElementById('memberNameInput');
-      const memberCountryCodeSelect = document.getElementById('memberCountryCodeSelect');
-      const customCodeWrap = document.getElementById('customCodeWrap');
-      const customCountryCodeInput = document.getElementById('customCountryCodeInput');
-      const memberPhoneInput = document.getElementById('memberPhoneInput');
-      const memberEmailInput = document.getElementById('memberEmailInput');
-      const memberSubmitBtn = document.getElementById('memberSubmitBtn');
-
-      const addPaymentModal = document.getElementById('addPaymentModal');
-      const addPaymentForm = document.getElementById('addPaymentForm');
-      const paymentSheetTitle = document.getElementById('paymentSheetTitle');
-      const screenshotFileInput = document.getElementById('screenshotFileInput');
-      const uploadDropZone = document.getElementById('uploadDropZone');
-      const uploadEmptyState = document.getElementById('uploadEmptyState');
-      const uploadPreviewState = document.getElementById('uploadPreviewState');
-      const uploadPreviewImg = document.getElementById('uploadPreviewImg');
-      const uploadFileName = document.getElementById('uploadFileName');
-      const uploadFileSizeText = document.getElementById('uploadFileSizeText');
-      const replaceScreenshotBtn = document.getElementById('replaceScreenshotBtn');
-      const stackingBanner = document.getElementById('stackingBanner');
-      const stackingBannerText = document.getElementById('stackingBannerText');
-      const paidOnInput = document.getElementById('paidOnInput');
-      const startsFromInput = document.getElementById('startsFromInput');
-      const validUntilInput = document.getElementById('validUntilInput');
-      const paymentFormError = document.getElementById('paymentFormError');
-
-      const lightboxModal = document.getElementById('lightboxModal');
-      const lightboxTitle = document.getElementById('lightboxTitle');
-      const lightboxSubtitle = document.getElementById('lightboxSubtitle');
-      const lightboxImage = document.getElementById('lightboxImage');
-
-      const confirmModal = document.getElementById('confirmModal');
-      const confirmTitle = document.getElementById('confirmTitle');
-      const confirmMessage = document.getElementById('confirmMessage');
-
-      const toastEl = document.getElementById('toast');
-
-      function showToast(msg) {
-        toastEl.textContent = msg;
-        toastEl.classList.remove('hidden');
-        if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2600);
-      }
-
-      // ---------- RENDER HOME ----------
-      function renderHome() {
-        let activeCount = 0;
-        let expiringCount = 0;
-        let expiredCount = 0;
-
-        const enriched = state.members.map((m) => {
-          const info = computeMemberStatus(m);
-          if (info.status === 'active') activeCount++;
-          else if (info.status === 'expiring') expiringCount++;
-          else if (info.status === 'expired') expiredCount++;
-          return { member: m, info };
-        });
-
-        countActiveEl.textContent = activeCount;
-        countExpiringEl.textContent = expiringCount;
-        countExpiredEl.textContent = expiredCount;
-
-        document.querySelectorAll('.filter-pill').forEach((btn) => {
-          btn.classList.toggle('selected', state.filter === btn.getAttribute('data-filter'));
-        });
-
-        if (state.filter !== 'all') {
-          activeFilterBar.classList.remove('hidden');
-          const labelMap = { active: 'Active members', expiring: 'Expiring within 4 days', expired: 'Expired members' };
-          activeFilterLabel.textContent = `Filter: ${labelMap[state.filter]}`;
-        } else {
-          activeFilterBar.classList.add('hidden');
-        }
-
-        const q = state.searchQuery.trim().toLowerCase();
-        const filtered = enriched
-          .filter(({ member, info }) => {
-            if (q) {
-              const hay = `${member.name} ${member.phone || ''} ${member.email || ''}`.toLowerCase();
-              if (!hay.includes(q)) return false;
-            }
-            if (state.filter === 'all') return true;
-            return info.status === state.filter;
-          })
-          .sort((a, b) => {
-            if (a.info.sortRank !== b.info.sortRank) return a.info.sortRank - b.info.sortRank;
-            if (a.info.sortKey !== b.info.sortKey) return a.info.sortKey - b.info.sortKey;
-            return a.member.name.localeCompare(b.member.name);
-          });
-
-        if (filtered.length === 0) {
-          const isSearching = q.length > 0 || state.filter !== 'all';
-          membersListEl.innerHTML = `
-            <div class="card empty-card">
-              <div class="empty-icon">
-                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 7a4 4 0 100 8 4 4 0 000-8zm14 14v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" stroke-linecap="round" stroke-linejoin="round"></path>
-                </svg>
-              </div>
-              <p class="empty-title">${isSearching ? 'No matching members' : 'No members yet'}</p>
-              <p class="empty-sub">${isSearching ? 'Try another search term or clear your filter.' : 'Tap the green + button below to add your first library member.'}</p>
-            </div>
-          `;
-          return;
-        }
-
-        membersListEl.innerHTML = filtered
-          .map(({ member, info }) => {
-            let avatarCls = 'avatar-gray';
-            let badgeCls = 'badge-gray';
-            let badgeText = 'No plan';
-            let subText = 'No payments added yet';
-            const showQuickRemind = info.status === 'expired' || info.status === 'expiring';
-
-            if (info.status === 'expired') {
-              avatarCls = 'avatar-rose';
-              badgeCls = 'badge-rose';
-              badgeText = `Expired ${Math.abs(info.daysLeft)}d ago`;
-              subText = `Ended ${formatShortDate(info.latestEnd)}`;
-            } else if (info.status === 'expiring') {
-              avatarCls = 'avatar-amber';
-              badgeCls = 'badge-amber';
-              badgeText = info.daysLeft === 0 ? 'Ends today' : `${info.daysLeft}d left`;
-              subText = info.daysLeft === 1 ? 'Valid till tomorrow' : `Valid till ${formatShortDate(info.latestEnd)}`;
-            } else if (info.status === 'active') {
-              avatarCls = 'avatar-emerald';
-              badgeCls = 'badge-emerald';
-              badgeText = `${info.daysLeft}d left`;
-              subText = `Valid till ${formatShortDate(info.latestEnd)}` + (info.queuedCount > 0 ? ` · +${info.queuedCount} Queued` : '');
-            }
-
-            const hasPhone = Boolean(member.phone && String(member.phone).replace(/\D/g, ''));
-
-            return `
-              <div class="card member-card">
-                <button type="button" data-member-id="${member.id}" class="member-row-main">
-                  <div class="member-left">
-                    <div class="avatar ${avatarCls}">${escapeHtml(getInitials(member.name))}</div>
-                    <div class="member-text">
-                      <p class="member-name">${escapeHtml(member.name)}</p>
-                      <p class="member-sub">${escapeHtml(subText)}</p>
-                    </div>
-                  </div>
-                  <span class="badge ${badgeCls}">${escapeHtml(badgeText)}</span>
-                </button>
-                ${
-                  showQuickRemind
-                    ? `<div class="member-remind-strip">
-                        <span class="remind-hint">${hasPhone ? escapeHtml(`${member.countryCode || '+91'} ${member.phone}`) : 'No WhatsApp number saved'}</span>
-                        <button type="button" data-remind-member-id="${member.id}" class="btn-wa-mini">
-                          <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M20.52 3.48A11.82 11.82 0 0012.06 0C5.47 0 .11 5.36.11 11.95c0 2.1.55 4.16 1.6 5.97L0 24l6.26-1.64a11.9 11.9 0 005.8 1.48h.01c6.59 0 11.95-5.36 11.95-11.95 0-3.19-1.24-6.19-3.5-8.41z"/>
-                          </svg>
-                          <span>${hasPhone ? 'Remind Member' : 'Add WhatsApp'}</span>
-                        </button>
-                      </div>`
-                    : ''
-                }
-              </div>
-            `;
-          })
-          .join('');
-      }
-
-      // ---------- RENDER DETAIL ----------
-      function renderDetail() {
-        const member = state.members.find((m) => m.id === state.selectedMemberId);
-        if (!member) { showHomeView(); return; }
-
-        const info = computeMemberStatus(member);
-        detailMemberName.textContent = member.name;
-
-        if (info.status === 'active') {
-          detailStatusPill.className = 'status-pill badge-emerald';
-          detailStatusPill.innerHTML = '<span class="dot dot-emerald" style="width:6px;height:6px;"></span>ACTIVE';
-          detailCountdown.textContent = `${info.daysLeft} ${info.daysLeft === 1 ? 'Day' : 'Days'} Left`;
-          detailValidUntil.textContent = `Valid until ${formatShortDate(info.latestEnd, true)}`;
-          detailProgressBar.style.background = '#34D399';
-          detailProgressBar.style.width = `${info.progressPct}%`;
-        } else if (info.status === 'expiring') {
-          detailStatusPill.className = 'status-pill badge-amber';
-          detailStatusPill.innerHTML = '<span class="dot dot-amber" style="width:6px;height:6px;"></span>EXPIRING SOON';
-          detailCountdown.textContent = info.daysLeft === 0 ? 'Ends Today' : `${info.daysLeft} ${info.daysLeft === 1 ? 'Day' : 'Days'} Left`;
-          detailValidUntil.textContent = `Valid until ${formatShortDate(info.latestEnd, true)}`;
-          detailProgressBar.style.background = '#FBBF24';
-          detailProgressBar.style.width = `${Math.max(8, info.progressPct)}%`;
-        } else if (info.status === 'expired') {
-          detailStatusPill.className = 'status-pill badge-rose';
-          detailStatusPill.innerHTML = '<span class="dot dot-rose" style="width:6px;height:6px;"></span>EXPIRED';
-          const ago = Math.abs(info.daysLeft);
-          detailCountdown.textContent = `Expired ${ago} ${ago === 1 ? 'Day' : 'Days'} Ago`;
-          detailValidUntil.textContent = `Last valid until ${formatShortDate(info.latestEnd, true)}`;
-          detailProgressBar.style.background = '#EF4444';
-          detailProgressBar.style.width = '100%';
-        } else {
-          detailStatusPill.className = 'status-pill badge-gray';
-          detailStatusPill.innerHTML = '<span class="dot" style="width:6px;height:6px;background:#9CA3AF;"></span>NO PLAN';
-          detailCountdown.textContent = 'No Active Plan';
-          detailValidUntil.textContent = 'Tap "+ Add Payment" to record their first renewal';
-          detailProgressBar.style.background = '#4B5563';
-          detailProgressBar.style.width = '0%';
-        }
-
-        if (info.queuedCount > 0) {
-          detailQueuedBadge.textContent = `+${info.queuedCount} Queued`;
-          detailQueuedBadge.classList.remove('hidden');
-        } else {
-          detailQueuedBadge.classList.add('hidden');
-        }
-
-        // Contact details inside Hero Card
-        const contactRows = [];
-        if (member.phone) {
-          const fullPhone = `${member.countryCode || '+91'} ${member.phone}`;
-          contactRows.push(`
-            <div class="contact-line">
-              <div class="contact-line-left">
-                <svg width="14" height="14" style="color:#4ADE80; flex-shrink:0;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z" stroke-linecap="round" stroke-linejoin="round"></path>
-                </svg>
-                <span>${escapeHtml(fullPhone)}</span>
-              </div>
-              <button type="button" data-copy-value="${escapeHtml(fullPhone)}" data-copy-label="Phone" class="copy-mini-btn">Copy</button>
-            </div>
-          `);
-        }
-        if (member.email) {
-          contactRows.push(`
-            <div class="contact-line">
-              <div class="contact-line-left">
-                <svg width="14" height="14" style="color:#38BDF8; flex-shrink:0;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" stroke-linecap="round" stroke-linejoin="round"></path>
-                  <path d="M22 6l-10 7L2 6" stroke-linecap="round" stroke-linejoin="round"></path>
-                </svg>
-                <span>${escapeHtml(member.email)}</span>
-              </div>
-              <button type="button" data-copy-value="${escapeHtml(member.email)}" data-copy-label="Email" class="copy-mini-btn">Copy</button>
-            </div>
-          `);
-        }
-
-        if (contactRows.length > 0) {
-          detailContactBlock.innerHTML = contactRows.join('');
-          detailContactBlock.classList.remove('hidden');
-        } else {
-          detailContactBlock.classList.add('hidden');
-        }
-
-        const hasPhone = Boolean(member.phone && String(member.phone).replace(/\D/g, ''));
-        detailRemindBtnText.textContent = hasPhone ? 'Remind Member on WhatsApp' : 'Add WhatsApp to Remind';
-
-        const sortedPayments = [...(member.payments || [])].sort((a, b) => {
-          if (b.endDate !== a.endDate) return b.endDate.localeCompare(a.endDate);
-          return b.paidOn.localeCompare(a.paidOn);
-        });
-
-        historyCountEl.textContent = `${sortedPayments.length} ${sortedPayments.length === 1 ? 'record' : 'records'}`;
-
-        if (sortedPayments.length === 0) {
-          paymentHistoryList.innerHTML = `
-            <div class="card empty-card" style="padding:24px 16px;">
-              <p class="empty-sub">No payment screenshots saved for ${escapeHtml(member.name)} yet.</p>
-            </div>
-          `;
-          return;
-        }
-
-        paymentHistoryList.innerHTML = sortedPayments
-          .map((p) => {
-            const tag = getPaymentTag(p);
-            const hasImg = Boolean(p.screenshot);
-            return `
-              <div class="card history-card">
-                <div class="history-meta">
-                  <div class="history-tag-row">
-                    <span class="mini-tag ${tag.cls}">${tag.label}</span>
-                    <button type="button" data-delete-payment-id="${p.id}" aria-label="Delete payment" class="del-icon-btn delete-payment-btn">
-                      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round"></path>
-                      </svg>
-                    </button>
-                  </div>
-                  <p class="history-range">${escapeHtml(formatShortDate(p.startDate))}<span class="arrow">→</span>${escapeHtml(formatShortDate(p.endDate))}</p>
-                  <p class="history-paid">Paid on ${escapeHtml(formatShortDate(p.paidOn, true))}</p>
-                </div>
-
-                ${
-                  hasImg
-                    ? `<button type="button" data-preview-payment-id="${p.id}" class="receipt-thumb-btn preview-receipt-btn">
-                        <img src="${p.screenshot}" alt="Receipt" />
-                        <span class="zoom-badge">
-                          <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <circle cx="11" cy="11" r="7"></circle>
-                            <path d="M21 21l-4.35-4.35M11 8v6M8 11h6" stroke-linecap="round"></path>
-                          </svg>
-                        </span>
-                      </button>`
-                    : `<div class="no-photo-box">
-                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                          <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" stroke-linecap="round" stroke-linejoin="round"></path>
-                        </svg>
-                        <span>No photo</span>
-                      </div>`
-                }
-              </div>
-            `;
-          })
-          .join('');
-      }
-
-      // ---------- NAVIGATION ----------
-      function showHomeView() {
-        state.selectedMemberId = null;
-        detailView.classList.add('hidden');
-        homeView.classList.remove('hidden');
-        renderHome();
-      }
-
-      function showDetailView(memberId) {
-        state.selectedMemberId = memberId;
-        homeView.classList.add('hidden');
-        detailView.classList.remove('hidden');
-        window.scrollTo({ top: 0, behavior: 'instant' });
-        renderDetail();
-      }
-
-      // ---------- ADD / EDIT MEMBER MODAL ----------
-      function openMemberModal(mode, member = null) {
-        memberModalMode = mode;
-        editingMemberId = member ? member.id : null;
-
-        if (mode === 'edit' && member) {
-          memberModalTitle.textContent = 'Edit Member';
-          memberSubmitBtn.textContent = 'Save Changes';
-          memberNameInput.value = member.name || '';
-          const code = member.countryCode || '+91';
-          if (PRESET_CODES.includes(code)) {
-            memberCountryCodeSelect.value = code;
-            customCodeWrap.classList.add('hidden');
-            customCountryCodeInput.value = '';
-          } else {
-            memberCountryCodeSelect.value = 'custom';
-            customCodeWrap.classList.remove('hidden');
-            customCountryCodeInput.value = code;
-          }
-          memberPhoneInput.value = member.phone || '';
-          memberEmailInput.value = member.email || '';
-        } else {
-          memberModalTitle.textContent = 'New Member';
-          memberSubmitBtn.textContent = 'Create Account';
-          memberNameInput.value = '';
-          memberCountryCodeSelect.value = '+91';
-          customCodeWrap.classList.add('hidden');
-          customCountryCodeInput.value = '';
-          memberPhoneInput.value = '';
-          memberEmailInput.value = '';
-        }
-
-        memberFormModal.classList.remove('hidden');
-        setTimeout(() => memberNameInput.focus(), 120);
-      }
-
-      function closeMemberModal() {
-        memberFormModal.classList.add('hidden');
-      }
-
-      // ---------- SMART STACKING LOGIC ----------
-      function getMemberLatestEnd(member) {
-        if (!member || !member.payments || !member.payments.length) return null;
-        return member.payments.reduce((max, p) => (p.endDate > max ? p.endDate : max), member.payments[0].endDate);
-      }
-
-      function updateDurationChipUI(mode) {
-        paymentDraft.durationMode = mode;
-        document.querySelectorAll('.duration-chip').forEach((btn) => {
-          btn.classList.toggle('active', btn.getAttribute('data-duration') === mode);
-        });
-      }
-
-      function applyDurationToEndDate() {
-        const start = startsFromInput.value;
-        if (!start) return;
-        if (paymentDraft.durationMode === '15d') validUntilInput.value = addDaysYMD(start, 15);
-        else if (paymentDraft.durationMode === '1m') validUntilInput.value = addMonthsYMD(start, 1);
-        else if (paymentDraft.durationMode === '3m') validUntilInput.value = addMonthsYMD(start, 3);
-        else if (paymentDraft.durationMode === '6m') validUntilInput.value = addMonthsYMD(start, 6);
-      }
-
-      function evaluateSmartStacking() {
-        const member = state.members.find((m) => m.id === state.selectedMemberId);
-        const paidOn = paidOnInput.value || todayYMD();
-        const latestEnd = getMemberLatestEnd(member);
-
-        if (latestEnd && latestEnd > paidOn) {
-          if (!paymentDraft.manualStartOverride) startsFromInput.value = latestEnd;
-          stackingBannerText.textContent = `Active plan ends ${formatShortDate(latestEnd)} — stacking automatically after ${formatShortDate(latestEnd)}.`;
-          stackingBanner.classList.remove('hidden');
-        } else {
-          if (!paymentDraft.manualStartOverride) startsFromInput.value = paidOn;
-          stackingBanner.classList.add('hidden');
-        }
-
-        if (paymentDraft.durationMode !== 'custom') applyDurationToEndDate();
-      }
-
-      function openAddPaymentSheet() {
-        const member = state.members.find((m) => m.id === state.selectedMemberId);
-        if (!member) return;
-
-        paymentSheetTitle.textContent = `Add Payment · ${member.name}`;
-        paymentDraft = { screenshot: '', fileName: '', sizeKB: 0, durationMode: '1m', manualStartOverride: false };
-
-        screenshotFileInput.value = '';
-        uploadEmptyState.classList.remove('hidden');
-        uploadPreviewState.classList.add('hidden');
-        paymentFormError.classList.add('hidden');
-
-        paidOnInput.value = todayYMD();
-        updateDurationChipUI('1m');
-        evaluateSmartStacking();
-
-        addPaymentModal.classList.remove('hidden');
-      }
-
-      function closeAddPaymentSheet() { addPaymentModal.classList.add('hidden'); }
-
-      function compressImageFile(file) {
-        return new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = (ev) => {
-            const img = new Image();
-            img.onload = () => {
-              const maxW = 900;
-              let w = img.width;
-              let h = img.height;
-              if (w > maxW) {
-                h = Math.round((h * maxW) / w);
-                w = maxW;
-              }
-              const canvas = document.createElement('canvas');
-              canvas.width = w;
-              canvas.height = h;
-              canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-              const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
-              const approxBytes = Math.round((dataUrl.length * 3) / 4);
-              resolve({ dataUrl, sizeKB: Math.max(1, Math.round(approxBytes / 1024)) });
-            };
-            img.onerror = reject;
-            img.src = ev.target.result;
-          };
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
-      }
-
-      function openConfirm(title, message, onConfirm) {
-        confirmTitle.textContent = title;
-        confirmMessage.textContent = message;
-        pendingConfirmAction = onConfirm;
-        confirmModal.classList.remove('hidden');
-      }
-
-      function closeConfirm() {
-        confirmModal.classList.add('hidden');
-        pendingConfirmAction = null;
-      }
-
-      // ---------- EVENT LISTENERS ----------
-      document.getElementById('statPills').addEventListener('click', (e) => {
-        const pill = e.target.closest('.filter-pill');
-        if (!pill) return;
-        const target = pill.getAttribute('data-filter');
-        state.filter = state.filter === target ? 'all' : target;
-        renderHome();
-      });
-
-      resetFilterBtn.addEventListener('click', () => { state.filter = 'all'; renderHome(); });
-
-      searchInput.addEventListener('input', (e) => {
-        state.searchQuery = e.target.value;
-        clearSearchBtn.classList.toggle('hidden', state.searchQuery.length === 0);
-        renderHome();
-      });
-
-      clearSearchBtn.addEventListener('click', () => {
-        state.searchQuery = '';
-        searchInput.value = '';
-        clearSearchBtn.classList.add('hidden');
-        renderHome();
-      });
-
-      membersListEl.addEventListener('click', (e) => {
-        const remindBtn = e.target.closest('[data-remind-member-id]');
-        if (remindBtn) {
-          const id = remindBtn.getAttribute('data-remind-member-id');
-          const member = state.members.find((m) => m.id === id);
-          triggerWhatsAppReminder(member);
-          return;
-        }
-        const row = e.target.closest('.member-row-main');
-        if (row) showDetailView(row.getAttribute('data-member-id'));
-      });
-
-      document.getElementById('backToHomeBtn').addEventListener('click', showHomeView);
-
-      document.getElementById('openAddMemberBtn').addEventListener('click', () => openMemberModal('add'));
-      document.getElementById('closeMemberModalBtn').addEventListener('click', closeMemberModal);
-      memberFormModal.addEventListener('click', (e) => { if (e.target === memberFormModal) closeMemberModal(); });
-
-      memberCountryCodeSelect.addEventListener('change', () => {
-        if (memberCountryCodeSelect.value === 'custom') {
-          customCodeWrap.classList.remove('hidden');
-          customCountryCodeInput.focus();
-        } else {
-          customCodeWrap.classList.add('hidden');
-        }
-      });
-
-      document.getElementById('editMemberBtn').addEventListener('click', () => {
-        const member = state.members.find((m) => m.id === state.selectedMemberId);
-        if (member) openMemberModal('edit', member);
-      });
-
-      memberForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const name = memberNameInput.value.trim();
-        if (!name) return;
-
-        let countryCode = memberCountryCodeSelect.value;
-        if (countryCode === 'custom') {
-          let rawCustom = customCountryCodeInput.value.trim().replace(/[^\d+]/g, '');
-          if (rawCustom && !rawCustom.startsWith('+')) rawCustom = '+' + rawCustom;
-          countryCode = rawCustom || '+91';
-        }
-        const phone = memberPhoneInput.value.trim();
-        const email = memberEmailInput.value.trim();
-
-        if (memberModalMode === 'edit' && editingMemberId) {
-          const member = state.members.find((m) => m.id === editingMemberId);
-          if (member) {
-            member.name = name;
-            member.countryCode = countryCode;
-            member.phone = phone;
-            member.email = email;
-            await saveLocalCache(state.members);
-            cloudSaveMember(member);
-            closeMemberModal();
-            showToast('Member updated');
-            if (state.selectedMemberId === member.id) renderDetail();
-            else renderHome();
-          }
-          return;
-        }
-
-        const newMember = {
-          id: 'mem_' + Date.now(),
-          name,
-          countryCode,
-          phone,
-          email,
-          createdAt: Date.now(),
-          payments: []
-        };
-        state.members.unshift(newMember);
-        await saveLocalCache(state.members);
-        cloudSaveMember(newMember);
-        closeMemberModal();
-        showToast(`${name} added`);
-        showDetailView(newMember.id);
-      });
-
-      document.getElementById('deleteMemberBtn').addEventListener('click', () => {
-        const member = state.members.find((m) => m.id === state.selectedMemberId);
-        if (!member) return;
-        openConfirm(
-          `Delete ${member.name}?`,
-          'This will remove this member account and all saved payment screenshots from both synced devices.',
-          async () => {
-            for (const p of (member.payments || [])) {
-              if (p.receiptPath) await deleteReceiptImageNative(p.receiptPath);
-            }
-            state.members = state.members.filter((m) => m.id !== member.id);
-            await saveLocalCache(state.members);
-            cloudDeleteMember(member);
-            showToast(`${member.name} deleted`);
-            showHomeView();
-          }
-        );
-      });
-
-      detailContactBlock.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-copy-value]');
-        if (!btn) return;
-        copyText(btn.getAttribute('data-copy-value'), btn.getAttribute('data-copy-label'));
-      });
-
-      detailRemindBtn.addEventListener('click', () => {
-        const member = state.members.find((m) => m.id === state.selectedMemberId);
-        triggerWhatsAppReminder(member);
-      });
-
-      document.getElementById('openAddPaymentBtn').addEventListener('click', openAddPaymentSheet);
-      document.getElementById('closeAddPaymentBtn').addEventListener('click', closeAddPaymentSheet);
-      addPaymentModal.addEventListener('click', (e) => { if (e.target === addPaymentModal) closeAddPaymentSheet(); });
-
-      uploadDropZone.addEventListener('click', (e) => {
-        if (e.target.closest('#replaceScreenshotBtn')) return;
-        screenshotFileInput.click();
-      });
-
-      replaceScreenshotBtn.addEventListener('click', () => screenshotFileInput.click());
-
-      screenshotFileInput.addEventListener('change', async (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        try {
-          const { dataUrl, sizeKB } = await compressImageFile(file);
-          paymentDraft.screenshot = dataUrl;
-          paymentDraft.fileName = file.name;
-          paymentDraft.sizeKB = sizeKB;
-          uploadPreviewImg.src = dataUrl;
-          uploadFileName.textContent = file.name;
-          uploadFileSizeText.textContent = `Compressed · ${sizeKB} KB`;
-          uploadEmptyState.classList.add('hidden');
-          uploadPreviewState.classList.remove('hidden');
-        } catch (err) {
-          showToast('Could not read image');
-        }
-      });
-
-      paidOnInput.addEventListener('change', () => {
-        paymentDraft.manualStartOverride = false;
-        evaluateSmartStacking();
-      });
-
-      startsFromInput.addEventListener('change', () => {
-        paymentDraft.manualStartOverride = true;
-        if (paymentDraft.durationMode !== 'custom') applyDurationToEndDate();
-      });
-
-      document.getElementById('durationChips').addEventListener('click', (e) => {
-        const chip = e.target.closest('.duration-chip');
-        if (!chip) return;
-        const mode = chip.getAttribute('data-duration');
-        updateDurationChipUI(mode);
-        if (mode === 'custom') validUntilInput.focus();
-        else applyDurationToEndDate();
-      });
-
-      validUntilInput.addEventListener('change', () => updateDurationChipUI('custom'));
-
-      addPaymentForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const member = state.members.find((m) => m.id === state.selectedMemberId);
-        if (!member) return;
-
-        const paidOn = paidOnInput.value;
-        const startDate = startsFromInput.value;
-        const endDate = validUntilInput.value;
-
-        if (!paidOn || !startDate || !endDate) {
-          paymentFormError.textContent = 'Please select all dates.';
-          paymentFormError.classList.remove('hidden');
-          return;
-        }
-        if (endDate <= startDate) {
-          paymentFormError.textContent = 'Valid Until date must be after Starts From date.';
-          paymentFormError.classList.remove('hidden');
-          return;
-        }
-
-        paymentFormError.classList.add('hidden');
-
-        const paymentId = 'pay_' + Date.now();
-        let receiptPath = '';
-        if (paymentDraft.screenshot && NativeFS) {
-          receiptPath = (await saveReceiptImageNative(paymentId, paymentDraft.screenshot)) || '';
-        }
-
-        const newPayment = {
-          id: paymentId,
-          memberId: member.id,
-          paidOn,
-          startDate,
-          endDate,
-          screenshot: paymentDraft.screenshot,
-          receiptPath,
-          fileName: paymentDraft.fileName,
-          sizeKB: paymentDraft.sizeKB,
-          createdAt: Date.now()
-        };
-
-        member.payments = member.payments || [];
-        member.payments.push(newPayment);
-
-        await saveLocalCache(state.members);
-        cloudAddPayment(member.id, newPayment);
-        cloudSyncPublicMembership(member);
-        closeAddPaymentSheet();
-        renderDetail();
-        if (isNativeAndroid) scheduleExpiryNotifications(state.members);
-        showToast(`Saved & synced · Valid till ${formatShortDate(endDate)}`);
-      });
-
-      paymentHistoryList.addEventListener('click', (e) => {
-        const previewBtn = e.target.closest('.preview-receipt-btn');
-        if (previewBtn) {
-          const payId = previewBtn.getAttribute('data-preview-payment-id');
-          const member = state.members.find((m) => m.id === state.selectedMemberId);
-          const payment = member && member.payments.find((p) => p.id === payId);
-          if (payment && payment.screenshot) {
-            lightboxTitle.textContent = `${member.name} · ${formatShortDate(payment.startDate)} → ${formatShortDate(payment.endDate)}`;
-            lightboxSubtitle.textContent = `Paid on ${formatShortDate(payment.paidOn, true)}${payment.fileName ? ' · ' + payment.fileName : ''}`;
-            lightboxImage.src = payment.screenshot;
-            lightboxModal.classList.remove('hidden');
-          }
-          return;
-        }
-
-        const delBtn = e.target.closest('.delete-payment-btn');
-        if (delBtn) {
-          const payId = delBtn.getAttribute('data-delete-payment-id');
-          const member = state.members.find((m) => m.id === state.selectedMemberId);
-          const payment = member && member.payments.find((p) => p.id === payId);
-          if (!payment) return;
-          openConfirm(
-            'Delete payment record?',
-            `Remove the ${formatShortDate(payment.startDate)} → ${formatShortDate(payment.endDate)} payment from both synced devices?`,
-            async () => {
-              if (payment.receiptPath) await deleteReceiptImageNative(payment.receiptPath);
-              member.payments = member.payments.filter((p) => p.id !== payId);
-              await saveLocalCache(state.members);
-              cloudDeletePayment(payId);
-              cloudSyncPublicMembership(member);
-              renderDetail();
-              if (isNativeAndroid) scheduleExpiryNotifications(state.members);
-              showToast('Payment deleted');
-            }
-          );
-        }
-      });
-
-      document.getElementById('closeLightboxBtn').addEventListener('click', () => lightboxModal.classList.add('hidden'));
-      lightboxModal.addEventListener('click', (e) => { if (e.target === lightboxModal) lightboxModal.classList.add('hidden'); });
-
-      document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
-      confirmModal.addEventListener('click', (e) => { if (e.target === confirmModal) closeConfirm(); });
-      document.getElementById('confirmOkBtn').addEventListener('click', async () => {
-        const fn = pendingConfirmAction;
-        closeConfirm();
-        if (fn) await fn();
-      });
-
-      // ---------- INIT ----------
-      async function init() {
-        if (isNativeAndroid) {
-          await initNativePermissionsAndDir();
-          await requestNativeNotificationPermission();
-        } else {
-          await openIndexedDB();
-        }
-        state.members = await loadLocalCache();
-        renderHome();
-        if (isNativeAndroid) scheduleExpiryNotifications(state.members);
-        initFirebaseSync();
-      }
-
-      init();
-    })();
-  </script>
+      <button type="button" class="btn btn-approve" style="width:100%" id="addPrBtn">Add &amp; Sync Promo</button>
+    `);
+    $("closeM").addEventListener("click", closeModal);
+    document.querySelectorAll("[data-tp]").forEach(b => b.addEventListener("click", async () => {
+      const i = Number(b.dataset.tp);
+      portalSettings.promos[i].active = !portalSettings.promos[i].active;
+      await savePortalSettings(); draw(); renderSettings();
+    }));
+    document.querySelectorAll("[data-dp]").forEach(b => b.addEventListener("click", async () => {
+      portalSettings.promos.splice(Number(b.dataset.dp), 1);
+      await savePortalSettings(); draw(); renderSettings();
+    }));
+    $("addPrBtn").addEventListener("click", async () => {
+      const code = $("npCode").value.trim().toUpperCase().replace(/\s+/g,"");
+      const val = Number($("npVal").value) || 10;
+      if(!code){ toast("Enter a promo code", true); return; }
+      portalSettings.promos.push({ code, label:`${val}% OFF (Once per email)`, type:"percent", value:val, active:true });
+      await savePortalSettings(); draw(); renderSettings();
+    });
+  };
+  draw();
+}
+
+function downloadFile(name, content, type){
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+function exportCsv(){
+  const rows = [["Name","Email","CountryCode","Phone","Plan","ValidUntil","UsedPromos"]];
+  getMembersArray().forEach(m => {
+    const st = computeStatus(m);
+    rows.push([m.name, m.email, m.countryCode||"+91", m.phone||"", st.latestPlan||"", st.latestEnd||"", (m.usedPromos||[]).join("|")]);
+  });
+  const csv = rows.map(r => r.map(v => `"${String(v||"").replace(/"/g,'""')}"`).join(",")).join("\n");
+  downloadFile("cockroach-library-members.csv", csv, "text/csv;charset=utf-8;");
+  toast("CSV backup downloaded!");
+}
+function exportJson(){
+  downloadFile("cockroach-library-backup.json", JSON.stringify({ membersMap, paymentsMap, portalSettings, exportedAt:new Date().toISOString() }), "application/json");
+  toast("JSON backup downloaded!");
+}
+function copyText(text){
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(() => fbCopy(text));
+  else fbCopy(text);
+}
+function fbCopy(text){
+  const ta = document.createElement("textarea");
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); }catch(e){}
+  ta.remove();
+}
+
+document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+$("syncPill").addEventListener("click", () => toast(cloudConnected ? "Live Firestore sync active (payment-5c97c)" : "Using local cache — check internet or Firestore rules"));
+
+/* ==================== BOOT ==================== */
+loadLocalCache();
+renderAll();
+initFirebase();
+</script>
 </body>
 </html>
